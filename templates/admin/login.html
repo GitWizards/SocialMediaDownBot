@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Accesso · SocialMediaDown</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}?v={{ version }}" type="image/svg+xml">
+  <script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("admin-theme")||"light"}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v={{ version }}">
+  <style>
+    body { display: grid; place-items: center; padding: 16px; }
+    .otp { letter-spacing: .5em; text-align: center; font: 600 1.5rem var(--f-mono); }
+  </style>
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="glass p-4 p-sm-5 w-100" style="max-width:410px;border-radius:28px">
+  <div class="text-center mb-4">
+    <img src="{{ url_for('static', filename='img/icon-192.png') }}" width="64" height="64" alt="" class="mb-3" style="border-radius:18px">
+    <h1 class="h3 fw-bold mb-1">Gestionale</h1>
+    <p class="text-mute mb-0">
+      {% if step == 'code' %}Inserisci il codice inviato a <b>{{ email }}</b>
+      {% elif step == 'totp' %}Inserisci il codice di Ente Auth o Google Authenticator
+      {% elif step == 'setup' %}Primo accesso{% if who and who.id %} di <b>{{ who.name }}</b>{% endif %}: attiva la verifica in due passaggi
+      {% elif step == 'email' %}Ti mandiamo un codice a <b>{{ email }}</b>
+      {% else %}Accesso riservato all'amministratore{% endif %}
+    </p>
+  </div>
+
+  {% if error %}<div class="alert alert-danger py-2 small mb-3" style="border-radius:14px"><i class="fa-solid fa-circle-exclamation me-2"></i>{{ error }}</div>{% endif %}
+
+  <form method="post" autocomplete="off">
+    {% if step == 'email' %}
+      <input type="hidden" name="action" value="send">
+      <button class="btn btn-ink w-100 py-2"><i class="fa-solid fa-envelope me-2"></i>Invia codice</button>
+      {% if has_password %}<a class="d-block text-center small text-mute mt-3" href="?step=password">Usa la password</a>{% endif %}
+
+    {% elif step == 'setup' %}
+      <input type="hidden" name="action" value="setup">
+      <ol class="small text-mute ps-3 mb-3">
+        <li>Apri <b>Ente Auth</b> o <b>Google Authenticator</b> e aggiungi un account</li>
+        <li>Inquadra il QR (o inserisci la chiave a mano)</li>
+        <li>Scrivi qui il codice a 6 cifre che appare</li>
+      </ol>
+      <div class="d-flex justify-content-center mb-2"><div id="qr" class="p-2 bg-white" style="border-radius:16px"></div></div>
+      <div class="mono small text-center text-break mb-3 user-select-all">{{ totp_key }}</div>
+      <input class="form-control otp mb-3 py-2" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required>
+      <button class="btn btn-ink w-100 py-2"><i class="fa-solid fa-shield-halved me-2"></i>Attiva ed entra</button>
+
+    {% elif step in ('code', 'totp') %}
+      <input type="hidden" name="action" value="{{ step }}">
+      <input class="form-control otp mb-3 py-2" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" required autofocus>
+      <button class="btn btn-ink w-100 py-2"><i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Entra</button>
+      {% if step == 'code' %}<a class="d-block text-center small text-mute mt-3" href="?step=email">Non è arrivato? Invia di nuovo</a>{% endif %}
+
+    {% else %}
+      <input type="hidden" name="action" value="password">
+      <input class="form-control py-2 mb-2" name="username" autocomplete="username" autocapitalize="off" placeholder="Nome utente (vuoto = proprietario)">
+      <div class="position-relative mb-3">
+        <input class="form-control py-2 pe-5" type="password" id="pw" name="password" placeholder="Password" autocomplete="current-password" required>
+        <button type="button" class="btn position-absolute end-0 top-50 translate-middle-y text-mute border-0" onclick="pw.type=pw.type==='password'?'text':'password'"><i class="fa-solid fa-eye"></i></button>
+      </div>
+      <button class="btn btn-ink w-100 py-2"><i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Entra</button>
+      {% if smtp %}<a class="d-block text-center small text-mute mt-3" href="?step=email">Ricevi un codice via email</a>{% endif %}
+    {% endif %}
+  </form>
+  <p class="text-center small text-mute mt-4 mb-0"><a class="text-mute" href="/"><i class="fa-solid fa-arrow-left me-1"></i>Torna al sito</a></p>
+</div>
+{% if totp_uri %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>new QRCode(document.getElementById("qr"), { text: {{ totp_uri|tojson }}, width: 170, height: 170 });</script>
+{% endif %}
+<script>
+  // il codice si invia da solo appena sono 6 cifre
+  document.querySelector(".otp")?.addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+    if (e.target.value.length === 6) e.target.form.submit();
+  });
+</script>
+</body>
+</html>

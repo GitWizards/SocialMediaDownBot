@@ -1,0 +1,13 @@
+[Unit]
+Description=Social Media Downloader — bot Telegram
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/SocialMediaDownBot
+# .venv creato da 'poetry install' (poetry.toml → in-project). In alternativa: ExecStart=/usr/bin/env poetry run python run.py
+ExecStart=/opt/SocialMediaDownBot/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

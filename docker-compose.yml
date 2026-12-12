@@ -1,9 +1,15 @@
-version: '3'
-
 services:
   bot:
     build: .
     command: python run.py
-    volumes:
-      - .:/app/
+    env_file: .env
+    volumes: [".:/app"]
+    restart: unless-stopped
+
+  web:
+    build: .
+    command: gunicorn -c gunicorn.conf.py run_api:app
+    env_file: .env
+    volumes: [".:/app"]
+    ports: ["3636:3636"]
     restart: unless-stopped

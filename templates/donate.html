@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-5" style="max-width:560px">
+  <div class="text-center mb-4">
+    <img src="{{ url_for('static', filename='img/icon.svg') }}?v={{ version }}" alt="" width="84" height="84" class="hero-mascot mb-3" title="Grabbit">
+    <div class="display-4 fw-bold mb-1" style="font-family:var(--f-display)"><span class="text-grad">{{ amount_txt }}</span></div>
+    <h1 class="h4 mb-2">{{ T.donate_title.format(amount=amount) }}</h1>
+    <p class="muted mb-0">{{ T.donate_desc.format(amount=amount, days=days) }}</p>
+  </div>
+
+  <div class="glass p-4 mb-3" style="border-radius:var(--radius)">
+    <ol class="mb-0 ps-3 d-grid gap-2">
+      <li>{{ T.donate_s1 }}</li>
+      <li>{{ T.donate_s2 }}</li>
+      <li>{{ T.donate_s3 }}</li>
+    </ol>
+  </div>
+
+  <div class="glass p-3 mb-4 text-center" style="border-radius:var(--radius)">
+    <div class="small muted mb-1">{{ T.donate_code }}</div>
+    {% if code %}
+    <div class="d-flex justify-content-center align-items-center gap-2">
+      <code class="fs-3 fw-bold" id="code" style="color:var(--brand-1)">{{ code }}</code>
+      <button class="btn btn-soft btn-sm" id="copy" data-done="{{ T.donate_copied }}"><i class="fa-regular fa-copy me-1"></i>{{ T.donate_copy }}</button>
+    </div>
+    {% else %}<div class="small">{{ T.donate_nocode }}</div>{% endif %}
+  </div>
+
+  <a class="btn btn-brand btn-lg w-100 mb-2" href="{{ paypal }}" target="_blank" rel="noopener"><i class="fa-brands fa-paypal me-2"></i>{{ T.donate_btn.format(amount=amount) }}</a>
+  <a class="btn btn-soft w-100" href="{{ bot_link }}"><i class="fa-brands fa-telegram me-2"></i>{{ T.donate_back }}</a>
+</section>
+<script>
+document.getElementById("copy")?.addEventListener("click", (e) => {
+  const b = e.currentTarget;
+  navigator.clipboard.writeText(document.getElementById("code").textContent.trim()).then(() => { b.textContent = b.dataset.done; });
+});
+</script>
+{% endblock %}

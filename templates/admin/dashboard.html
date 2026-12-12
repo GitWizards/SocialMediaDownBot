@@ -1,0 +1,182 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import av, pi, trend %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ greet }} 👋</h1>
+    <p>Ultimo download {{ k.last_ts|ago }} · <span id="liveToday">{{ k.today|num }}</span> oggi {{ trend(k.d_today) }}</p>
+  </div>
+  <div class="seg">
+    {% for d, l in [(1, '24h'), (7, '7g'), (30, '30g'), (90, '90g'), (365, '1a')] %}<a href="?days={{ d }}" class="{{ 'on' if d == days }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+
+{% if maint %}
+<a class="glass p-3 mb-3 d-flex align-items-center gap-3" href="{{ url_for('admin.system') }}#manutenzione" style="border-left:4px solid var(--warn)">
+  <i class="fa-solid fa-screwdriver-wrench fs-5" style="color:var(--warn)"></i>
+  <span><b>Manutenzione attiva:</b> {% if maint.get('_all') %}tutto il servizio{% else %}{% for k in maint %}{{ platform_names.get(k, k) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</span>
+  <span class="ms-auto small text-mute">Gestisci →</span>
+</a>
+{% endif %}
+<div class="grid g-kpi mb-3">
+  <a class="glass kpi" href="{{ url_for('admin.requests_page') }}">
+    <span class="lbl"><i class="fa-solid fa-download"></i>Download</span>
+    <span class="val">{{ k.period|num }}</span>
+    <span class="sub">{{ trend(k.d_period) }} vs periodo prima</span>
+  </a>
+  <a class="glass kpi" href="{{ url_for('admin.users', sort='last') }}">
+    <span class="lbl"><i class="fa-solid fa-user-check"></i>Utenti attivi</span>
+    <span class="val">{{ k.active|num }}</span>
+    <span class="sub">{{ trend(k.d_active) }} · {{ k.new|num }} nuovi</span>
+  </a>
+  <a class="glass kpi" href="{{ url_for('admin.requests_page', status='error') }}">
+    <span class="lbl"><i class="fa-solid fa-triangle-exclamation"></i>Errori</span>
+    <span class="val">{{ k.err_rate }}%</span>
+    <span class="sub">{{ k.errors|num }} link · prima {{ k.err_rate_prev }}%</span>
+  </a>
+  <a class="glass kpi" href="{{ url_for('admin.users') }}">
+    <span class="lbl"><i class="fa-solid fa-users"></i>Utenti totali</span>
+    <span class="val">{{ k.users|num }}</span>
+    <span class="sub">{{ k.groups|num }} gruppi · {{ k.blocked|num }} bloccati · {{ k.web|num }} dal sito</span>
+  </a>
+</div>
+
+<div class="grid g-main mb-3">
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span><span id="chartTitle">Andamento</span>
+      <span class="act d-flex align-items-center gap-2">
+        <input type="date" class="form-control form-control-sm" id="dayPicker" style="width:auto">
+        <button class="icon-btn" id="chartReset" title="Torna al periodo" style="width:32px;height:32px;flex-basis:32px"><i class="fa-solid fa-rotate-left"></i></button>
+      </span></div>
+    <div class="panel-b"><p class="small text-mute mb-2" id="chartHint">Tocca un giorno per vederne le ore</p><div style="height:280px"><canvas id="chart"></canvas></div></div>
+  </section>
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Piattaforme</div>
+    <div class="panel-b">
+      {% set maxp = (per_platform|map(attribute='n')|max) if per_platform else 1 %}
+      {% for r in per_platform %}
+      <a class="d-flex align-items-center gap-2 mb-2" href="{{ url_for('admin.requests_page', platform=r.platform) }}">
+        {{ pi(r) }}
+        <div class="flex-fill">
+          <div class="d-flex justify-content-between small"><span class="fw-semibold">{{ r.platform_name }}</span>
+            <span class="text-mute">{{ r.n|num }}{% if r.e %} · <span class="text-ko">{{ r.e }} err</span>{% endif %}</span></div>
+          <div class="bar"><span style="width:{{ (r.n / maxp * 100)|round(1) }}%"></span></div>
+        </div>
+      </a>
+      {% else %}<div class="empty"><i class="fa-regular fa-chart-bar"></i>Nessun dato nel periodo</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="grid g-3 mb-3">
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Ultime richieste<a class="act" href="{{ url_for('admin.requests_page') }}">Tutte →</a></div>
+    <div class="list" id="recentList">
+      {% for r in recent %}
+      <div class="item" data-rid="{{ r.id }}" onclick="openRequest({{ r.id }})">
+        {{ pi(r) }}<div class="main"><div class="t">{{ r.name or '—' }}</div><div class="s mono">{{ r.message_user }}</div></div>
+        <span class="st {{ 'ok' if r.status == 'success' else 'ko' }}"></span><div class="end">{{ r.ts|ago }}</div>
+      </div>
+      {% else %}<div class="empty"><i class="fa-regular fa-clock"></i>Ancora nessuna richiesta</div>{% endfor %}
+    </div>
+  </section>
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Top utenti<a class="act" href="{{ url_for('admin.users', sort='count') }}">Classifica →</a></div>
+    <div class="list">
+      {% for u in top %}
+      <div class="item" data-chat="{{ u.chat_id }}" onclick="openUser('{{ u.chat_id }}')">
+        {{ av(u.name, u.avatar) }}<div class="main"><div class="t">{{ u.name or u.chat_id }}</div><div class="s">ultimo {{ u.last|ago }}</div></div>
+        <span class="tag">{{ u.n|num }}</span>
+      </div>
+      {% else %}<div class="empty"><i class="fa-regular fa-user"></i>Nessun utente nel periodo</div>{% endfor %}
+    </div>
+  </section>
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Da controllare
+      <span class="act d-flex gap-2 align-items-center">
+        <button class="btn btn-glass btn-sm py-1" onclick="startRecheck(7)" title="Ricontrolla gli errori degli ultimi 7 giorni"><i class="fa-solid fa-rotate me-1"></i>Ricontrolla</button>
+        <a href="{{ url_for('admin.requests_page', status='error') }}">Errori →</a></span></div>
+    <div class="list">
+      {% for r in errors %}
+      <div class="item" data-rid="{{ r.id }}" onclick="openRequest({{ r.id }})">
+        {{ pi(r) }}<div class="main"><div class="t">{{ r.name or '—' }}</div><div class="s mono">{{ r.message_user }}</div></div>
+        <span class="st ko"></span><div class="end">{{ r.ts|ago }}</div>
+      </div>
+      {% else %}<div class="empty"><i class="fa-regular fa-face-smile"></i>Nessun errore 🎉</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="glass panel mb-3">
+  <div class="panel-h"><span class="dot"></span>Lingue degli utenti</div>
+  <div class="panel-b"><div class="chips">
+    {% set tot = (per_lang|map('last')|sum) or 1 %}
+    {% for l, n in per_lang %}<a class="chip" href="{{ url_for('admin.requests_page', lang=l) }}"><b>{{ l|upper }}</b><span class="text-mute">{{ (n / tot * 100)|round|int }}%</span></a>{% endfor %}
+  </div></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(() => {
+  const DAYS = {{ days }};
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  let chart, day = null;
+
+  function draw(d) {
+    const ink = css("--accent"), mute = css("--mute"), line = css("--line"), ko = css("--ink-2");
+    const ctx = $("#chart").getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 280);
+    g.addColorStop(0, "rgba(255,90,78,.32)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    chart?.destroy();
+    chart = new Chart(ctx, {
+      type: day ? "bar" : "line",
+      data: { labels: d.labels, datasets: [
+        { label: "Download", data: d.total, borderColor: ink, backgroundColor: day ? ink : g, fill: !day, tension: .35,
+          pointRadius: 0, pointHoverRadius: 4, borderWidth: 2, borderRadius: 6 },
+        { label: "Errori", data: d.errors, borderColor: ko, backgroundColor: ko, tension: .35, pointRadius: 0, borderWidth: 1.5, borderDash: [4, 4], borderRadius: 6 },
+      ] },
+      options: {
+        responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: mute, boxWidth: 10, usePointStyle: true, font: { family: "Geist" } } },
+          tooltip: { backgroundColor: css("--solid"), titleColor: css("--on-solid"), bodyColor: css("--on-solid"), cornerRadius: 12, padding: 10 } },
+        scales: {
+          x: { ticks: { color: mute, maxTicksLimit: 8, font: { family: "Geist Mono", size: 10 },
+                 callback: function (v) { const l = this.getLabelForValue(v); return day ? l + ":00" : l.slice(8, 10) + "/" + l.slice(5, 7); } },
+               grid: { display: false } },
+          y: { ticks: { color: mute, precision: 0, font: { family: "Geist Mono", size: 10 } }, grid: { color: line }, beginAtZero: true, border: { display: false } },
+        },
+        onClick: (e, els) => { if (!day && els.length) loadDay(chart.data.labels[els[0].index]); },
+      },
+    });
+  }
+  async function loadRange() {
+    day = null; $("#chartTitle").textContent = "Andamento"; $("#chartHint").textContent = "Tocca un giorno per vederne le ore";
+    draw(await api(`{{ url_for('admin.timeseries') }}?days=${Math.max(DAYS, 2)}`));
+  }
+  async function loadDay(d) {
+    day = d; $("#dayPicker").value = d;
+    $("#chartTitle").textContent = "Ore del " + d.slice(8, 10) + "/" + d.slice(5, 7);
+    $("#chartHint").innerHTML = `<a href="{{ url_for('admin.requests_page') }}?date=${d}">Vedi le richieste di quel giorno →</a>`;
+    draw(await api(`{{ url_for('admin.timeseries') }}?date=${d}`));
+  }
+  $("#dayPicker").addEventListener("change", (e) => e.target.value ? loadDay(e.target.value) : loadRange());
+  $("#chartReset").addEventListener("click", () => { $("#dayPicker").value = ""; loadRange(); });
+  document.addEventListener("themechange", () => day ? loadDay(day) : loadRange());
+  loadRange();
+
+  // contatore "oggi" aggiornato ogni minuto
+  let lastId = null;
+  setInterval(async () => {
+    if (document.hidden) return;
+    const r = await api("{{ url_for('admin.live') }}");
+    $("#liveToday").textContent = r.today.toLocaleString("it-IT");
+    if (lastId && r.last_id > lastId) toast(`${r.last_id - lastId} nuove richieste`, "info");
+    lastId = r.last_id;
+  }, 60000);
+})();
+</script>
+{% endblock %}

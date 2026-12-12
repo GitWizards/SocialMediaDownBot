@@ -1,12 +1,41 @@
+# Python
 __pycache__/
-.vscode/*
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Editor
+.vscode/
+.idea/
+
+# Segreti (mai versionarli)
 .env
-config.py
+.secret_key
+/config.py
+cert/
+
+# Dati runtime
+database.db
+database.db-*
+*.db-wal
+*.db-shm
+backup.csv
+database.csv
+notification.csv
+status_chatid.csv
+user_ban_bot.txt
+rotation_state.json
+filelist.txt
+cache/
+cache_dir/
+temp_folder/
 *.mp4
 *.mp3
 *.m4a
-database.csv
-cache/
-backup.csv
-run_api.py
-templates/
+*.ts
+dist/
+backups/
+.*.lock
+errors.db*
+!static/img/processing.mp4

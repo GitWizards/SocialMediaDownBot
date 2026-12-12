@@ -1,0 +1,76 @@
+{% extends "admin/base.html" %}
+{% block title %}Errori{% endblock %}
+{% set icons = {'web': 'fa-globe', 'bot': 'fa-robot', 'downloader': 'fa-download', 'ffmpeg': 'fa-film', 'app': 'fa-gear'} %}
+{% set names = {'web': 'Sito', 'bot': 'Bot', 'downloader': 'Downloader', 'ffmpeg': 'ffmpeg', 'app': 'Altro'} %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Errori</h1><p>{{ stats.groups|num }} tipi di errore · {{ stats.total|num }} occorrenze · {{ stats.last_24h|num }} nelle ultime 24 h</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-ink" href="{{ url_for('admin.errors_download') }}"><i class="fa-solid fa-database me-2"></i>Scarica errors.db</a>
+    <button class="btn btn-ko" id="btnClear" {{ 'disabled' if not rows }}><i class="fa-solid fa-broom"></i></button>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+  <div class="seg">
+    <a class="{{ 'on' if not source }}" href="{{ url_for('admin.errors_page', q=q or None) }}">Tutti</a>
+    {% for s in ['web', 'bot', 'downloader', 'ffmpeg'] %}
+    <a class="{{ 'on' if source == s }}" href="{{ url_for('admin.errors_page', source=s, q=q or None) }}"><i class="fa-solid {{ icons[s] }} me-1"></i>{{ names[s] }}{% if stats.by_source.get(s) %} <span class="text-mute">{{ stats.by_source[s][0] }}</span>{% endif %}</a>
+    {% endfor %}
+  </div>
+  <form class="ms-md-auto flex-grow-1 flex-md-grow-0">
+    {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+    <input class="form-control" name="q" value="{{ q }}" placeholder="🔍 Messaggio, piattaforma, link…" style="border-radius:999px;min-width:240px">
+  </form>
+</div>
+
+<section class="glass panel">
+  <div class="list">
+    {% for e in rows %}
+    <div class="item" data-eid="{{ e.id }}" onclick="openError({{ e.id }})">
+      <span class="pi" style="background:var(--solid);color:var(--on-solid)"><i class="fa-solid {{ icons.get(e.source, 'fa-gear') }}"></i></span>
+      <div class="main">
+        <div class="t"><span class="tag me-1">{{ e.kind }}</span>{{ e.place or names.get(e.source, e.source) }}</div>
+        <div class="s mono">{{ e.message }}</div>
+      </div>
+      <div class="end"><b class="d-block" style="color:var(--ink)">×{{ e.count|num }}</b>{{ e.last_ts|ago }}</div>
+    </div>
+    {% else %}
+    <div class="empty"><i class="fa-regular fa-face-smile"></i>Nessun errore registrato 🎉</div>
+    {% endfor %}
+  </div>
+</section>
+<p class="small text-mute mt-3 px-1"><i class="fa-solid fa-circle-info me-1"></i>Gli errori uguali sono raggruppati. Il file errors.db non contiene token né password: puoi inviarlo per farti aiutare a correggere i problemi.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function openError(id) {
+  openDrawer("Errore", loading);
+  const e = await api(`{{ url_for('admin.dashboard') }}/api/error/${id}`);
+  if (!e.ok) { $("#drawerBody").innerHTML = '<div class="empty">Non trovato</div>'; return; }
+  const ctx = Object.entries(e.context || {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono">${esc(typeof v === "object" ? JSON.stringify(v) : v)}</dd>`).join("");
+  const samples = (e.samples || []).slice().reverse().map((s) => `<div class="item" style="cursor:default"><div class="main">
+      ${s.url ? `<a class="s mono d-block text-truncate" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>` : ""}
+      <div class="s">${fmtTs(s.ts)}${s.stage ? " · fase " + esc(s.stage) : ""}${s.chat ? " · chat " + esc(s.chat) : ""}</div></div></div>`).join("");
+  $("#drawerBody").innerHTML = `
+    <div class="d-flex flex-wrap gap-2 mb-2"><span class="tag">${esc(e.source)}</span><span class="tag ko">${esc(e.kind)}</span><span class="tag">×${e.count}</span><span class="tag">v${esc(e.version)}</span></div>
+    <div class="fw-bold mb-1">${esc(e.place || "")}</div>
+    <div class="mono small mb-3 text-break">${esc(e.message)}</div>
+    <dl class="kv mb-3"><dt>Prima volta</dt><dd>${fmtTs(e.first_ts)}</dd><dt>Ultima volta</dt><dd>${fmtTs(e.last_ts)}</dd>${ctx}</dl>
+    ${samples ? `<div class="fw-bold display mb-1">Ultime occorrenze</div><div class="glass mb-3" style="border-radius:16px"><div class="list">${samples}</div></div>` : ""}
+    ${e.traceback ? `<div class="fw-bold display mb-1 d-flex align-items-center">Traceback <button class="btn btn-glass btn-sm ms-auto" id="btnCopyTb"><i class="fa-regular fa-copy me-1"></i>Copia</button></div>
+      <pre class="mono small p-3 mb-3" style="background:var(--line);border-radius:14px;white-space:pre-wrap;max-height:320px;overflow:auto">${esc(e.traceback)}</pre>` : ""}
+    <button class="btn btn-ko w-100" id="btnSolved"><i class="fa-solid fa-check me-2"></i>Risolto: elimina</button>`;
+  $("#btnCopyTb") && ($("#btnCopyTb").onclick = () => navigator.clipboard.writeText(e.traceback).then(() => toast("Traceback copiato")));
+  $("#btnSolved").onclick = async () => {
+    await api(`{{ url_for('admin.dashboard') }}/api/error/${id}`, { method: "DELETE" });
+    document.querySelector(`[data-eid="${id}"]`)?.remove(); drawer.hide(); toast("Errore eliminato");
+  };
+}
+$("#btnClear").onclick = async () => {
+  if (!confirm("Svuotare tutto il registro errori?")) return;
+  await api("{{ url_for('admin.errors_clear') }}", { method: "POST" }); location.reload();
+};
+</script>
+{% endblock %}

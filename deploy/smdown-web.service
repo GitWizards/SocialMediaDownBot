@@ -1,0 +1,13 @@
+[Unit]
+Description=Social Media Downloader — sito e gestionale
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/SocialMediaDownBot
+# .venv creato da 'poetry install' (poetry.toml → in-project). In alternativa: ExecStart=/usr/bin/env poetry run gunicorn -c gunicorn.conf.py run_api:app
+ExecStart=/opt/SocialMediaDownBot/.venv/bin/gunicorn -c gunicorn.conf.py run_api:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

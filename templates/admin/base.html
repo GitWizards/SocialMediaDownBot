@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="it" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#fbf1ea">
+  <title>{% block title %}Gestionale{% endblock %} · SocialMediaDown</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}?v={{ version }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}?v={{ version }}">
+  <script>try{document.documentElement.dataset.bsTheme=localStorage.getItem("admin-theme")||"light"}catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}?v={{ version }}">
+</head>
+<body>
+<div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+{% set ep = request.endpoint %}
+{% set nav = [
+  ('admin.dashboard', 'fa-house', 'Home'),
+  ('admin.requests_page', 'fa-bolt', 'Richieste'),
+  ('admin.users', 'fa-user-group', 'Utenti'),
+  ('admin.news_page', 'fa-bullhorn', 'News'),
+  ('admin.donations_page', 'fa-heart', 'Donazioni'),
+  ('admin.errors_page', 'fa-bug', 'Errori'),
+  ('admin.system', 'fa-sliders', 'Sistema'),
+] %}
+
+<nav class="nav-glass glass">
+  <a class="brand" href="{{ url_for('admin.dashboard') }}"><img src="{{ url_for('static', filename='img/icon-192.png') }}" alt=""><span>SMDown</span></a>
+  <div class="nav-links">
+    {% for e, ic, label in nav %}<a href="{{ url_for(e) }}" class="{{ 'active' if ep == e }}"><i class="fa-solid {{ ic }}"></i>{{ label }}</a>{% endfor %}
+  </div>
+  <form class="nav-search" action="{{ url_for('admin.requests_page') }}">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <input class="form-control form-control-sm" name="q" placeholder="Cerca utente, link, chat…" value="{{ request.args.get('q', '') if ep == 'admin.requests_page' }}">
+  </form>
+  <div class="dropdown">
+    <button class="icon-btn" data-bs-toggle="dropdown" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li class="mob"><a class="dropdown-item" href="{{ url_for('admin.requests_page') }}"><i class="fa-solid fa-magnifying-glass fa-fw"></i>Cerca</a></li>
+      <li><button class="dropdown-item" id="themeBtn"><i class="fa-solid fa-circle-half-stroke fa-fw"></i><span>Tema scuro</span></button></li>
+      <li><a class="dropdown-item" href="/" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square fa-fw"></i>Apri il sito</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('status_html') }}" target="_blank"><i class="fa-solid fa-signal fa-fw"></i>Pagina status</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><a class="dropdown-item" href="{{ url_for('admin.logout') }}"><i class="fa-solid fa-right-from-bracket fa-fw"></i>Esci</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="page">{% block content %}{% endblock %}</main>
+
+<nav class="bottom-bar glass">
+  {% for e, ic, label in nav %}<a href="{{ url_for(e) }}" class="{{ 'active' if ep == e }}" title="{{ label }}"><i class="fa-solid {{ ic }}"></i><span>{{ {'Donazioni': 'Dona', 'Richieste': 'Richieste'}.get(label, label) }}</span></a>{% endfor %}
+</nav>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- Ricontrollo errori: avanzamento visibile da ogni pagina -->
+<div class="glass p-3 d-none" id="recheckBox" style="position:fixed;right:16px;bottom:16px;z-index:1040;width:min(360px,calc(100vw - 32px));border-radius:20px">
+  <div class="d-flex align-items-center gap-2 mb-2">
+    <span class="dot"></span><b class="flex-fill" id="rcTitle">Ricontrollo errori</b>
+    <button class="icon-btn" id="rcStop" title="Ferma" style="width:32px;height:32px;flex-basis:32px"><i class="fa-solid fa-stop"></i></button>
+    <button class="icon-btn d-none" id="rcClose" title="Chiudi" style="width:32px;height:32px;flex-basis:32px"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="bar mb-2"><span id="rcBar" style="width:0%"></span></div>
+  <div class="small d-flex justify-content-between"><span id="rcCount">0 / 0</span><span class="text-mute" id="rcEta"></span></div>
+  <div class="small mt-1"><span class="text-ok fw-semibold" id="rcFixed">0 riparati</span> · <span class="text-mute" id="rcBroken">0 ancora in errore</span></div>
+  <div class="small text-mute mt-2" id="rcPlat"></div>
+</div>
+
+<!-- Dettaglio (richiesta / utente) -->
+<div class="offcanvas glass-drawer" tabindex="-1" id="drawer">
+  <div class="offcanvas-header pb-1">
+    <h5 class="offcanvas-title display fw-bold" id="drawerTitle">Dettaglio</h5>
+    <button class="icon-btn ms-auto" data-bs-dismiss="offcanvas" aria-label="Chiudi"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="offcanvas-body pt-2" id="drawerBody"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ── utilità condivise del gestionale ── */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtTs = (ts) => ts ? ts.slice(8, 10) + "/" + ts.slice(5, 7) + "/" + ts.slice(2, 4) + " " + ts.slice(11, 16) : "—";
+
+function toast(msg, type = "ok") {
+  const el = document.createElement("div");
+  el.className = "toast-g " + type;
+  el.innerHTML = `<i class="fa-solid ${type === "ok" ? "fa-circle-check" : type === "ko" ? "fa-circle-exclamation" : "fa-circle-info"}"></i>${esc(msg)}`;
+  $("#toasts").appendChild(el);
+  setTimeout(() => { el.style.transition = "opacity .3s"; el.style.opacity = 0; setTimeout(() => el.remove(), 300); }, 2600);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts,
+    body: opts.body && typeof opts.body !== "string" ? JSON.stringify(opts.body) : opts.body });
+  if (res.status === 401) { location.href = "{{ url_for('admin.login') }}"; throw new Error("auth"); }
+  return res.json();
+}
+
+/* tema: chiaro di base, il tasto è nel menù */
+(() => {
+  const r = document.documentElement, b = $("#themeBtn");
+  const label = () => b.querySelector("span").textContent = r.dataset.bsTheme === "dark" ? "Tema chiaro" : "Tema scuro";
+  label();
+  b.addEventListener("click", () => {
+    r.dataset.bsTheme = r.dataset.bsTheme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("admin-theme", r.dataset.bsTheme); } catch (e) {}
+    label(); document.dispatchEvent(new Event("themechange"));
+  });
+})();
+
+/* ── ricontrollo errori in background ── */
+const RC = "{{ url_for('admin.recheck') }}";
+let rcTimer = null;
+const fmtSec = (s) => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+function rcRender(j) {
+  const box = $("#recheckBox");
+  if (!j || (!j.running && !j.ended)) { box.classList.add("d-none"); return; }
+  box.classList.remove("d-none");
+  if (innerWidth <= 720) box.style.bottom = "96px";
+  const pct = j.total ? Math.round(j.done * 100 / j.total) : 0;
+  $("#rcBar").style.width = pct + "%";
+  $("#rcCount").textContent = `${j.done} / ${j.total} link`;
+  $("#rcEta").textContent = j.running ? (j.eta != null ? `⏳ ~${fmtSec(j.eta)}` : "avvio…") : (j.cancelled ? "fermato" : "completato");
+  $("#rcFixed").textContent = `${j.fixed} riparati (${j.fixed_rows} richieste)${j.resent ? ` · ${j.resent} rinviati in chat` : ""}`;
+  $("#rcBroken").textContent = `${j.done - j.fixed} ancora in errore`;
+  $("#rcPlat").innerHTML = (j.by_platform || []).map((p) => `${esc(p.name)} <span class="text-ok">+${p.fixed}</span>/<span class="text-ko">${p.broken}</span>`).join(" · ")
+    + (j.skipped ? ` · ${j.skipped} saltati (manutenzione)` : "");
+  $("#rcTitle").textContent = j.running ? "Ricontrollo errori" : "Ricontrollo finito";
+  $("#rcStop").classList.toggle("d-none", !j.running);
+  $("#rcClose").classList.toggle("d-none", j.running);
+  if (!j.running) { clearInterval(rcTimer); rcTimer = null; }
+}
+async function rcPoll() { try { rcRender(await api(RC)); } catch (e) {} }
+async function startRecheck(days) {
+  const r = await api(RC, { method: "POST", body: { days } });
+  if (!r.ok && !r.running) { toast(r.error || "Impossibile avviare", "ko"); return; }
+  if (!r.ok) toast("Un ricontrollo è già in corso", "info"); else toast(`Ricontrollo di ${r.total} link avviato`);
+  rcRender(r); if (!rcTimer) rcTimer = setInterval(rcPoll, 2000);
+}
+$("#rcStop").onclick = async () => { await api(RC, { method: "DELETE" }); toast("Ricontrollo fermato"); rcPoll(); };
+$("#rcClose").onclick = () => $("#recheckBox").classList.add("d-none");
+(async () => {
+  const j = await api(RC).catch(() => null);
+  if (j && j.last) document.querySelectorAll(".rc-last").forEach((x) => x.textContent =
+    `Ultimo: ${j.last.when} (${j.last.origin}) · ${j.last.fixed}/${j.last.done} riparati · ${j.last.resent} rinviati`);
+  if (j && j.running) { rcRender(j); rcTimer = setInterval(rcPoll, 2000); }
+})();
+
+/* ── drawer: su mobile si apre dal basso (una mano), su desktop da destra ── */
+const drawerEl = $("#drawer");
+let drawer;
+function openDrawer(title, html) {
+  drawerEl.classList.remove("offcanvas-end", "offcanvas-bottom");
+  drawerEl.classList.add(innerWidth <= 720 ? "offcanvas-bottom" : "offcanvas-end");
+  drawer = bootstrap.Offcanvas.getOrCreateInstance(drawerEl);
+  $("#drawerTitle").textContent = title;
+  $("#drawerBody").innerHTML = html;
+  drawer.show();
+}
+const loading = '<div class="skeleton" style="height:64px"></div><div class="skeleton mt-3" style="height:180px"></div>';
+const avatar = (name, src, cls = "") => src ? `<img class="av ${cls}" src="${src}" alt="">` : `<span class="av ${cls}">${esc((name || "?").slice(0, 2).toUpperCase())}</span>`;
+const pill = (r) => `<span class="pi" style="background:${r.platform_color}"><i class="fa-brands ${r.platform_icon}"></i></span>`;
+
+async function openRequest(id) {
+  openDrawer("Richiesta", loading);
+  const r = await api(`{{ url_for('admin.dashboard') }}/api/request/${id}`);
+  if (!r.ok) { $("#drawerBody").innerHTML = '<div class="empty"><i class="fa-regular fa-face-frown"></i>Richiesta non trovata</div>'; return; }
+  const isWeb = ["-100", "-200"].includes(r.chat_id) || String(r.chat_id).startsWith("anon-");
+  const isAnon = String(r.chat_id).startsWith("anon-");
+  $("#drawerBody").innerHTML = `
+    <div class="d-flex align-items-center gap-3 mb-3">
+      ${avatar(r.name, r.avatar, "lg")}
+      <div class="min-w-0"><div class="fw-bold fs-5 text-truncate">${esc(r.name || "—")}</div>
+        <div class="text-mute small">${isAnon ? "Dati cancellati su richiesta · statistica anonima" : isWeb ? "Sito / API" : "Chat " + esc(r.chat_id)}</div></div>
+    </div>
+    <div class="glass p-3 mb-3" style="border-radius:16px">
+      <div class="d-flex align-items-center gap-2 mb-2">${pill(r)}<b>${esc(r.platform_name)}</b>
+        <span class="tag ${r.status === "success" ? "ok" : "ko"} ms-auto" id="stTag">${r.status === "success" ? "OK" : "Errore"}</span></div>
+      ${isAnon ? `<span class="mono d-block text-mute">${esc(r.message_user)}</span>` : `<a href="${esc(r.message_user)}" target="_blank" rel="noopener" class="mono d-block text-break">${esc(r.message_user)}</a>`}
+    </div>
+    <dl class="kv mb-3">
+      <dt>Data</dt><dd>${fmtTs(r.ts)}</dd>
+      <dt>Lingua</dt><dd>${esc((r.language || "?").toUpperCase())}</dd>
+      <dt>ID</dt><dd class="mono">#${r.id}</dd>
+      <dt>Stesso link</dt><dd>${r.same_link} volte</dd>
+    </dl>
+    <div class="d-grid gap-2">
+      ${isAnon ? "" : `<button class="btn btn-ink" id="btnTest"><i class="fa-solid fa-rotate me-2"></i>Riprova il download</button>
+      <div class="d-flex gap-2">
+        <a class="btn btn-glass flex-fill" href="${r.site_url}" target="_blank"><i class="fa-solid fa-eye me-2"></i>Anteprima</a>
+        <button class="btn btn-glass flex-fill" id="btnCopy"><i class="fa-regular fa-copy me-2"></i>Copia link</button>
+      </div>`}
+      ${isWeb ? "" : `<button class="btn btn-glass" onclick="openUser('${esc(r.chat_id)}')"><i class="fa-solid fa-user me-2"></i>Profilo utente</button>`}
+      <button class="btn btn-ko" id="btnDel"><i class="fa-solid fa-trash me-2"></i>Elimina richiesta</button>
+    </div>`;
+  $("#btnCopy") && ($("#btnCopy").onclick = () => navigator.clipboard.writeText(r.message_user).then(() => toast("Link copiato")));
+  $("#btnTest") && ($("#btnTest").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifica in corso…';
+    const t = await api("{{ url_for('admin.test_link') }}", { method: "POST", body: { id: r.id, url: r.message_user } });
+    b.disabled = false; b.innerHTML = '<i class="fa-solid fa-rotate me-2"></i>Riprova il download';
+    $("#stTag").className = "tag ms-auto " + (t.ok ? "ok" : "ko"); $("#stTag").textContent = t.ok ? "OK" : "Errore";
+    toast(t.ok ? `Funziona · ${t.items} media in ${(t.ms / 1000).toFixed(1)} s${t.resent ? " · rinviato all'utente in chat" : ""}` : "Il link non funziona", t.ok ? "ok" : "ko");
+    document.querySelectorAll(`[data-rid="${r.id}"] .st`).forEach((s) => s.className = "st " + (t.ok ? "ok" : "ko"));
+  });
+  $("#btnDel").onclick = async () => {
+    if (!confirm("Eliminare questa richiesta?")) return;
+    await api(`{{ url_for('admin.dashboard') }}/api/request/${r.id}`, { method: "DELETE" });
+    document.querySelectorAll(`[data-rid="${r.id}"]`).forEach((x) => x.remove());
+    drawer.hide(); toast("Richiesta eliminata");
+  };
+}
+
+async function openUser(chat) {
+  openDrawer("Utente", loading);
+  const u = await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(chat)}`);
+  if (!u.ok) { $("#drawerBody").innerHTML = '<div class="empty"><i class="fa-regular fa-face-frown"></i>Nessun dato</div>'; return; }
+  const max = Math.max(...u.platforms.map((p) => p.n), 1);
+  $("#drawerBody").innerHTML = `
+    <div class="d-flex align-items-center gap-3 mb-3">
+      ${avatar(u.name, u.avatar, "lg")}
+      <div class="min-w-0"><div class="fw-bold fs-5 text-truncate">${esc(u.name || "—")} ${u.is_group ? '<span class="tag">gruppo</span>' : ""}</div>
+        <div class="text-mute small mono">${esc(u.chat_id)}</div>
+        <div class="mt-1">${u.blocked ? '<span class="tag ko">ha bloccato il bot</span>' : '<span class="tag ok">attivo</span>'}
+          <span class="tag">${esc((u.chosen || u.language || "?").toUpperCase())}${u.chosen ? " · scelta" : ""}</span></div></div>
+    </div>
+    <div class="mini mb-3"><div><b>${u.n}</b><span>download</span></div><div><b>${u.errors || 0}</b><span>errori</span></div>
+      <div><b>${Math.max(1, Math.round((Date.now() - new Date(u.first.replace(" ", "T"))) / 864e5))}</b><span>giorni</span></div></div>
+    <dl class="kv mb-3"><dt>Primo uso</dt><dd>${fmtTs(u.first)}</dd><dt>Ultimo uso</dt><dd>${fmtTs(u.last)}</dd></dl>
+    ${u.quota ? `
+    <div class="glass p-3 mb-3" style="border-radius:16px">
+      <div class="d-flex justify-content-between align-items-center mb-1"><b>Download gratuiti</b>
+        ${u.quota.admin ? '<span class="tag">admin · illimitato</span>' : u.quota.until ? `<span class="tag ok">💛 fino al ${u.quota.until}</span>` : !u.quota.enabled ? '<span class="tag">limite spento</span>' : `<span class="tag ${u.quota.used >= u.quota.limit ? "ko" : ""}">${Math.min(u.quota.used, u.quota.limit)}/${u.quota.limit}</span>`}</div>
+      ${u.quota.unlimited ? "" : `<div class="bar mb-1"><span style="width:${Math.min(100, u.quota.used / u.quota.limit * 100)}%"></span></div>
+      <div class="small text-mute">Si azzera il ${u.quota.reset} · codice PayPal <span class="mono">${u.quota.code}</span></div>`}
+      ${u.quota.admin ? "" : `<div class="d-flex gap-2 mt-2">
+        <button class="btn btn-glass btn-sm flex-fill" id="btnUnlock"><i class="fa-solid fa-heart me-1"></i>${u.quota.until ? "Estendi sblocco" : "Sblocca (donazione ricevuta)"}</button>
+        ${u.quota.until ? '<button class="btn btn-glass btn-sm" id="btnRevoke" title="Revoca sblocco"><i class="fa-solid fa-ban"></i></button>' : ""}</div>`}
+    </div>` : ""}
+    <div class="fw-bold display mb-2">Piattaforme</div>
+    ${u.platforms.map((p) => `<div class="d-flex align-items-center gap-2 mb-2">${pill(p)}<div class="flex-fill"><div class="d-flex justify-content-between small"><span>${esc(p.platform_name)}</span><span class="text-mute">${p.n}</span></div><div class="bar"><span style="width:${p.n / max * 100}%"></span></div></div></div>`).join("")}
+    ${u.can_message && !u.is_group ? `
+    <div class="fw-bold display mt-3 mb-2">Scrivi su Telegram</div>
+    <textarea class="form-control mb-2" id="msgText" rows="3" placeholder="Messaggio per ${esc(u.name || "l'utente")}…"></textarea>
+    <button class="btn btn-ink w-100 mb-3" id="btnMsg"><i class="fa-solid fa-paper-plane me-2"></i>Invia messaggio</button>` : ""}
+    <div class="fw-bold display mt-2 mb-1">Ultime richieste</div>
+    <div class="glass mb-3" style="border-radius:16px"><div class="list">
+      ${u.recent.map((r) => `<div class="item" data-rid="${r.id}" onclick="openRequest(${r.id})">${pill(r)}<div class="main"><div class="s mono">${esc(r.message_user)}</div></div><span class="st ${r.status === "success" ? "ok" : "ko"}"></span><div class="end">${fmtTs(r.ts).slice(0, 8)}</div></div>`).join("")}
+    </div></div>
+    <div class="d-grid gap-2">
+      <a class="btn btn-glass" href="{{ url_for('admin.requests_page') }}?chat=${encodeURIComponent(u.chat_id)}"><i class="fa-solid fa-list me-2"></i>Tutte le richieste</a>
+      ${u.blocked ? '<button class="btn btn-glass" id="btnUnblock"><i class="fa-solid fa-unlock me-2"></i>Segna come attivo</button>' : ""}
+      <button class="btn btn-ko" id="btnErase"><i class="fa-solid fa-user-xmark me-2"></i>Cancella i dati (restano statistiche anonime)</button>
+    </div>`;
+  $("#btnMsg") && ($("#btnMsg").onclick = async (e) => {
+    const text = $("#msgText").value.trim(); if (!text) return $("#msgText").focus();
+    e.currentTarget.disabled = true;
+    const r = await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(u.chat_id)}/message`, { method: "POST", body: { text } });
+    e.currentTarget.disabled = false;
+    if (r.ok) { $("#msgText").value = ""; toast("Messaggio inviato"); } else toast(r.error || "Invio non riuscito", "ko");
+  });
+  $("#btnUnlock") && ($("#btnUnlock").onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    const r = await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(u.chat_id)}/unlock`, { method: "POST" });
+    if (r.ok) { toast(`Sbloccato fino al ${r.until} · utente avvisato`); openUser(u.chat_id); } else toast("Sblocco non riuscito", "ko");
+  });
+  $("#btnRevoke") && ($("#btnRevoke").onclick = async () => {
+    if (!confirm("Revocare lo sblocco?")) return;
+    await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(u.chat_id)}/revoke`, { method: "POST" });
+    toast("Sblocco revocato"); openUser(u.chat_id);
+  });
+  $("#btnUnblock") && ($("#btnUnblock").onclick = async () => {
+    await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(u.chat_id)}/unblock`, { method: "POST" });
+    toast("Utente segnato come attivo"); openUser(u.chat_id);
+  });
+  $("#btnErase").onclick = async () => {
+    if (!confirm(`Cancellare i dati di ${u.name || u.chat_id}?\n\nNome, ID, link, lingua, foto e donazioni vengono eliminati. Le ${u.n} richieste restano solo come statistiche anonime.`)) return;
+    const r = await api(`{{ url_for('admin.dashboard') }}/api/user/${encodeURIComponent(u.chat_id)}/delete`, { method: "POST" });
+    drawer.hide(); toast(`Dati cancellati · ${r.deleted} richieste rese anonime`);
+    document.querySelectorAll(`[data-chat="${CSS.escape(u.chat_id)}"]`).forEach((x) => x.remove());
+  };
+}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

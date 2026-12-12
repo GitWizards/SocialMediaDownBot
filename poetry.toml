@@ -1,0 +1,3 @@
+# Ambiente virtuale dentro il progetto (.venv): percorsi stabili per systemd e cleanup.sh
+[virtualenvs]
+in-project = true

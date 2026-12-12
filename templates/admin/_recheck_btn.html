@@ -1,0 +1,11 @@
+<div class="dropdown">
+    <button class="btn btn-glass{{ extra_cls }}" data-bs-toggle="dropdown"><i class="fa-solid fa-rotate me-2"></i>Ricontrolla errori</button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><button class="dropdown-item" onclick="startRecheck(7)"><i class="fa-regular fa-calendar fa-fw"></i>Ultimi 7 giorni</button></li>
+      <li><button class="dropdown-item" onclick="startRecheck(30)"><i class="fa-regular fa-calendar fa-fw"></i>Ultimi 30 giorni</button></li>
+      <li><button class="dropdown-item" onclick="startRecheck(0)"><i class="fa-solid fa-infinity fa-fw"></i>Tutti</button></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><span class="dropdown-item-text small text-mute"><i class="fa-regular fa-clock fa-fw"></i> Automatico: 08:00 · 16:00 · 00:00<br>
+        <span class="rc-last">&nbsp;</span></span></li>
+    </ul>
+  </div>

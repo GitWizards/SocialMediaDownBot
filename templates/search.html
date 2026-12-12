@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block head %}
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Social Media Downloader","applicationCategory":"MultimediaApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0"},"description":{{ T.tagline|tojson }}}
+</script>
+{% endblock %}
+{% block content %}
+<section class="hero container text-center pt-5 pb-4">
+  <img src="{{ url_for('static', filename='img/icon.svg') }}?v={{ version }}" alt="" width="88" height="88" class="hero-mascot mb-3" title="Grabbit">
+  <span class="chip mb-2"><i class="fa-solid fa-bolt" style="--c:#fbbf24"></i> v{{ version }}</span>
+  <h1 class="mb-2">Social Media <span class="text-grad">Downloader</span></h1>
+  <p class="slogan mb-2">{{ T.slogan }}</p>
+  <p class="lead mb-4">{{ T.tagline }}</p>
+
+  <form id="searchForm" action="{{ url_for('result') }}" method="get" class="mx-auto" style="max-width:720px"
+        data-invalid="{{ T.invalid }}" data-paste-denied="{{ T.paste_denied }}">
+    <label for="url" class="visually-hidden">{{ T.label }}</label>
+    <div class="search-box glass">
+      <span class="platform-ico" id="platformIco"><i class="fa-solid fa-link"></i></span>
+      <input id="url" name="url" type="url" class="form-control" placeholder="{{ T.placeholder }}"
+             autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
+      <button type="button" class="btn btn-soft d-none d-sm-inline-flex align-items-center gap-2" id="pasteBtn">
+        <i class="fa-regular fa-clipboard"></i><span class="d-none d-md-inline">{{ T.paste }}</span></button>
+      <button type="submit" class="btn btn-brand d-inline-flex align-items-center gap-2">
+        <i class="fa-solid fa-arrow-down"></i><span class="d-none d-sm-inline">{{ T.download }}</span></button>
+    </div>
+  </form>
+  <script type="application/json" id="platformMap">{{ js_map()|tojson }}</script>
+  <script type="application/json" id="maintMap">{{ {'all': '_all' in maint, 'keys': maint.keys()|list, 'msg': T.maint_title, 'msg_all': T.maint_all_title}|tojson }}</script>
+  <p class="small mt-2 mb-0 d-none" id="maintWarn" style="color:#f59e0b"><i class="fa-solid fa-screwdriver-wrench me-1"></i><span></span></p>
+
+  <p class="small muted mt-4 mb-2">{{ T.supported }}</p>
+  <div class="chips">
+    {% for p in platforms %}<span class="chip" {% if maint.get('_all') or maint.get(p.key) %}style="opacity:.55" title="{{ T.maint_badge }}"{% endif %}><i class="fa-brands {{ p.fa_icon }}" style="--c:{{ p.color if p.color not in ('#111111', '#001935') else 'currentColor' }}"></i>{{ p.name }}{% if maint.get('_all') or maint.get(p.key) %} <i class="fa-solid fa-screwdriver-wrench" style="--c:var(--muted)"></i>{% endif %}</span>{% endfor %}
+  </div>
+</section>
+
+<section class="container pb-5">
+  <div class="row g-3 mt-2">
+    <div class="col-md-4"><div class="glass feature"><div class="ico"><i class="fa-solid fa-gauge-high"></i></div>
+      <h6 class="fw-bold mb-1">{{ T.f1_title }}</h6><p class="muted small mb-0">{{ T.f1_text }}</p></div></div>
+    <div class="col-md-4"><div class="glass feature"><div class="ico"><i class="fa-solid fa-droplet-slash"></i></div>
+      <h6 class="fw-bold mb-1">{{ T.f2_title }}</h6><p class="muted small mb-0">{{ T.f2_text }}</p></div></div>
+    <div class="col-md-4"><div class="glass feature"><div class="ico"><i class="fa-brands fa-telegram"></i></div>
+      <h6 class="fw-bold mb-1">{{ T.f3_title }}</h6><p class="muted small mb-0"><a href="{{ bot_link }}" target="_blank" rel="noopener">@SocialMediaDownBot</a> — {{ T.f3_text }}</p></div></div>
+  </div>
+</section>
+
+<div class="loading-veil" id="loadingVeil" role="status" aria-live="polite">
+  <div class="spinner-grad"></div><div class="fw-semibold">{{ T.downloading }}</div>
+</div>
+{% endblock %}

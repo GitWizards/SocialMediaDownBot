@@ -1,0 +1,14 @@
+{% macro av(name, src, cls='') -%}
+  {%- if src %}<img class="av {{ cls }}" src="{{ src }}" alt="" loading="lazy">
+  {%- else %}<span class="av {{ cls }}">{{ (name or '?')[:2]|upper }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro pi(r) -%}
+  <span class="pi" style="background:{{ r.platform_color }}" title="{{ r.platform_name }}"><i class="fa-brands {{ r.platform_icon }}"></i></span>
+{%- endmacro %}
+
+{% macro trend(v, inverse=False) -%}
+  {%- if v is not none -%}
+  <span class="trend {{ 'up' if v >= 0 else 'down' }} {{ 'inv' if inverse }}"><i class="fa-solid fa-arrow-{{ 'up' if v >= 0 else 'down' }}"></i>{{ v|abs }}%</span>
+  {%- endif -%}
+{%- endmacro %}

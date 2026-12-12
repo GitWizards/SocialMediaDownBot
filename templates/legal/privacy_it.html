@@ -1,0 +1,59 @@
+<h1 class="h2 fw-bold">Informativa sulla privacy</h1>
+<p class="muted">Ultimo aggiornamento: {{ updated }} · ai sensi degli artt. 13–14 del Regolamento UE 2016/679 (GDPR)</p>
+
+<h2>1. Titolare del trattamento</h2>
+<p><b>{{ owner.name }}</b> — {{ owner.address }}<br>
+E-mail: <a href="mailto:{{ owner.email }}">{{ owner.email }}</a></p>
+<p>L'informativa riguarda il bot Telegram <a href="{{ bot_link }}">@SocialMediaDownBot</a> e il sito web su cui la stai leggendo (insieme, il “Servizio”).</p>
+
+<h2>2. Dati trattati</h2>
+<h3>Bot Telegram</h3>
+<ul>
+  <li>ID della chat Telegram, username o nome visualizzato, titolo del gruppo (se usi il bot in un gruppo);</li>
+  <li>codice lingua del tuo account Telegram e lingua scelta con <code>/language</code>;</li>
+  <li>il link che invii, data e ora della richiesta ed esito del download;</li>
+  <li>la miniatura della foto profilo, se hai un username pubblico (usata solo nel pannello di amministrazione);</li>
+  <li>l'informazione che hai bloccato il bot, per non inviarti altri messaggi.</li>
+</ul>
+<p>Il bot <b>non</b> salva gli altri messaggi, né i file scaricati: i video elaborati sul server vengono cancellati entro 2 ore; quelli troppo grandi per Telegram, che ricevi come link, entro {{ share_hours }} ore.</p>
+<h3>Sito web</h3>
+<ul>
+  <li>il link inserito, data, ora, lingua ed esito della richiesta;</li>
+  <li>indirizzo IP, user agent e pagina visitata nei log tecnici del server;</li>
+  <li>cookie tecnici: <code>lang</code> (lingua scelta, 12 mesi), <code>geo</code> (solo se il browser non usa una lingua supportata: il paese ricavato dal fuso orario del dispositivo, senza servizi esterni, per proporre la lingua giusta; 12 mesi) e, solo per l'area amministratori, il cookie di sessione; la preferenza del tema è salvata nel <code>localStorage</code> del browser.</li>
+</ul>
+<p>Non usiamo cookie di profilazione né strumenti di analisi di terze parti: per questo non è necessario un banner cookie.</p>
+
+<h2>3. Finalità e basi giuridiche</h2>
+<ul>
+  <li><b>Fornire il Servizio</b> (scaricare e inviarti il contenuto richiesto): esecuzione del servizio richiesto, art. 6.1.b GDPR;</li>
+  <li><b>statistiche aggregate, sicurezza, prevenzione degli abusi e correzione degli errori</b> (anche tramite il pulsante “Segnala”): legittimo interesse, art. 6.1.f;</li>
+  <li><b>messaggi di servizio</b> occasionali (auguri nelle festività, promemoria per supportare il progetto): legittimo interesse; puoi opporti in ogni momento con <code>/deletedata</code> o bloccando il bot.</li>
+</ul>
+
+<h2>4. Servizi di terze parti</h2>
+<p>Per recuperare i contenuti, il link che invii viene trasmesso alla piattaforma d'origine o a servizi tecnici che ne leggono i contenuti pubblici:
+TikTok tramite tikwm.com, Instagram direttamente (riserva threadsdown.to), Threads tramite threadsdown.to, X/Twitter tramite api.fxtwitter.com, Pinterest direttamente (riserva pinterestdownloader.io), YouTube tramite yt-dlp, Facebook, Tumblr e l'API pubblica di Bluesky.
+A questi servizi viene comunicato solo il link, mai i tuoi dati Telegram.</p>
+<p>Il bot funziona sull'infrastruttura di <b>Telegram</b>, che tratta i dati secondo la propria <a href="https://telegram.org/privacy" target="_blank" rel="noopener">informativa</a>.
+Il sito carica fogli di stile e icone da <b>cdnjs (Cloudflare)</b> e i caratteri da <b>Google Fonts</b>, che ricevono il tuo indirizzo IP per consegnare i file.</p>
+<p>Le donazioni avvengono su <b>PayPal</b>, secondo la sua <a href="https://www.paypal.com/it/legalhub/privacy-full" target="_blank" rel="noopener">informativa</a>: il Servizio non riceve dati di pagamento, solo ciò che PayPal mostra al titolare (nome, importo e la nota con il tuo codice). Il bot conserva quante volte hai scaricato nel periodo, le richieste di sblocco e la data di scadenza dello sblocco. La foto profilo, se visibile al bot, viene salvata in piccolo per il pannello di amministrazione.</p>
+
+<h2>5. Conservazione</h2>
+<ul>
+  <li>Richieste (link, data, esito): <b>{{ retention_months }} mesi</b>, poi cancellate automaticamente;</li>
+  <li>miniature delle foto profilo: 180 giorni dall'ultimo utilizzo;</li>
+  <li>file video temporanei: massimo 2 ore ({{ share_hours }} ore per i video inviati come link);</li>
+  <li>log tecnici del server: per il tempo strettamente necessario alla sicurezza.</li>
+</ul>
+
+<h2>6. I tuoi diritti</h2>
+<p>Puoi chiedere accesso, rettifica, cancellazione, limitazione, portabilità dei dati e opporti al trattamento (artt. 15–22 GDPR) scrivendo a
+<a href="mailto:{{ owner.email }}">{{ owner.email }}</a>. Nel bot, il comando <code>/deletedata</code> cancella subito i tuoi dati: nome, ID, link inviati, lingua, foto profilo e donazioni. Restano solo statistiche anonime (piattaforma, esito e data, con un identificativo casuale e il link sostituito da un segnaposto) che non permettono di risalire a te.
+Hai inoltre diritto di proporre reclamo al <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
+
+<h2>7. Minori</h2>
+<p>Il Servizio non è destinato a chi ha meno di 14 anni.</p>
+
+<h2>8. Modifiche</h2>
+<p>Eventuali modifiche verranno pubblicate su questa pagina con la nuova data di aggiornamento.</p>

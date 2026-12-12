@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ dir }}" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% set page_title = (title ~ " · " if title else "") ~ "Social Media Downloader" %}
+  {% set page_desc = description or T.tagline %}
+  {% set page_img = og_image or (request.host_url ~ 'static/img/og-image.jpg?v=' ~ version) %}
+  <title>{{ page_title }}</title>
+  <meta name="description" content="{{ page_desc }}">
+  <meta name="theme-color" content="#ff5a4e">
+  <link rel="canonical" href="{{ request.base_url }}">
+  {% for code, _, _ in languages %}<link rel="alternate" hreflang="{{ code }}" href="{{ request.host_url }}?lang={{ code }}">
+  {% endfor %}
+  <!-- Anteprima link (Telegram, WhatsApp, Facebook, X, Discord…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Social Media Downloader">
+  <meta property="og:title" content="{{ page_title }}">
+  <meta property="og:description" content="{{ page_desc }}">
+  <meta property="og:url" content="{{ request.url }}">
+  <meta property="og:image" content="{{ page_img }}">
+  {% if og_video %}<meta property="og:type" content="video.other"><meta property="og:video" content="{{ og_video }}"><meta property="og:video:type" content="video/mp4">
+  {% else %}<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">{% endif %}
+  <meta property="og:locale" content="{{ {'it': 'it_IT', 'en': 'en_US', 'es': 'es_ES', 'pt': 'pt_BR', 'fr': 'fr_FR', 'de': 'de_DE', 'nl': 'nl_NL', 'pl': 'pl_PL', 'ar': 'ar_AR'}.get(lang, lang) }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ page_title }}">
+  <meta name="twitter:description" content="{{ page_desc }}">
+  <meta name="twitter:image" content="{{ page_img }}">
+
+  <link rel="icon" href="{{ url_for('static', filename='img/icon.svg') }}?v={{ version }}" type="image/svg+xml">
+  <link rel="alternate icon" href="{{ url_for('static', filename='img/favicon-64.png') }}?v={{ version }}" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}?v={{ version }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+
+  <script>/* tema prima del render: niente flash */
+    try { const s = localStorage.getItem("theme"); document.documentElement.dataset.bsTheme =
+      s || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  {% if dir == 'rtl' %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.rtl.min.css">
+  {% else %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  {% endif %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ version }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="public d-flex flex-column">
+  <nav class="topbar">
+    <div class="container d-flex align-items-center justify-content-between py-2 gap-2">
+      <a class="brand" href="/"><img src="{{ url_for('static', filename='img/icon-192.png') }}" alt="" width="32" height="32"><span class="d-none d-sm-inline">SocialMediaDown</span></a>
+      <div class="d-flex align-items-center gap-2">
+        <a class="icon-btn" href="{{ url_for('status_html') }}" title="{{ T.status }}" aria-label="{{ T.status }}"><i class="fa-solid fa-signal"></i></a>
+        <div class="dropdown">
+          <button class="icon-btn" data-bs-toggle="dropdown" aria-label="{{ T.language }}" title="{{ T.language }}"><i class="fa-solid fa-globe"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            {% for code, name, flag in languages %}
+            <li><a class="dropdown-item {{ 'active' if code == lang }}" href="{{ url_for('set_lang', code=code) }}">{{ flag }} {{ name }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+        <button class="icon-btn" id="themeToggle" aria-label="{{ T.theme }}" title="{{ T.theme }}"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
+        <a class="btn btn-brand btn-sm py-2 px-3 d-none d-md-inline-flex align-items-center gap-2" href="{{ bot_link }}" target="_blank" rel="noopener"><i class="fa-brands fa-telegram"></i>{{ T.telegram }}</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-grow-1">{% block content %}{% endblock %}</main>
+
+  <footer class="site container py-4 d-flex flex-wrap justify-content-between gap-3">
+    <span>© 2024–{{ now_year }} Social Media Downloader</span>
+    <span class="d-flex flex-wrap gap-3">
+      <a class="muted" href="{{ bot_link }}" target="_blank" rel="noopener"><i class="fa-brands fa-telegram me-1"></i>Telegram</a>
+      <a class="muted" href="{{ url_for('status_html') }}"><i class="fa-solid fa-signal me-1"></i>{{ T.status }}</a>
+      <a class="muted" href="{{ url_for('privacy') }}">{{ T.privacy }}</a>
+      <a class="muted" href="{{ url_for('terms') }}">{{ T.terms }}</a>
+      <span>v{{ version }}</span>
+    </span>
+  </footer>
+
+  {% if lang_src == "default" %}
+  <script>/* Nessuna lingua del browser supportata: si guarda la posizione dal fuso orario (nessun servizio esterno) */
+  (() => {
+    try {
+      if (sessionStorage.getItem("geoTried")) return;
+      sessionStorage.setItem("geoTried", "1");
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const TZ = {"Europe/Rome":"IT","Europe/San_Marino":"SM","Europe/Vatican":"VA","Europe/Madrid":"ES","Atlantic/Canary":"ES","Africa/Ceuta":"ES",
+        "America/Mexico_City":"MX","America/Monterrey":"MX","America/Tijuana":"MX","America/Cancun":"MX","America/Argentina/Buenos_Aires":"AR","America/Buenos_Aires":"AR",
+        "America/Bogota":"CO","America/Santiago":"CL","America/Lima":"PE","America/Caracas":"VE","America/Guayaquil":"EC","America/Guatemala":"GT","America/Havana":"CU",
+        "America/La_Paz":"BO","America/Santo_Domingo":"DO","America/Tegucigalpa":"HN","America/Asuncion":"PY","America/El_Salvador":"SV","America/Managua":"NI",
+        "America/Costa_Rica":"CR","America/Panama":"PA","America/Montevideo":"UY","America/Puerto_Rico":"PR","Europe/Lisbon":"PT","Atlantic/Azores":"PT","Atlantic/Madeira":"PT",
+        "America/Sao_Paulo":"BR","America/Fortaleza":"BR","America/Recife":"BR","America/Bahia":"BR","America/Manaus":"BR","America/Belem":"BR","America/Cuiaba":"BR",
+        "Africa/Luanda":"AO","Africa/Maputo":"MZ","Europe/Paris":"FR","Europe/Monaco":"MC","Europe/Luxembourg":"LU","Africa/Dakar":"SN","Africa/Abidjan":"CI",
+        "Africa/Douala":"CM","Africa/Bamako":"ML","Africa/Kinshasa":"CD","Indian/Antananarivo":"MG","America/Port-au-Prince":"HT","Indian/Reunion":"RE",
+        "Europe/Berlin":"DE","Europe/Vienna":"AT","Europe/Zurich":"CH","Europe/Vaduz":"LI","Europe/Amsterdam":"NL","Europe/Warsaw":"PL","Europe/Brussels":"BE","America/Paramaribo":"SR",
+        "Asia/Riyadh":"SA","Asia/Dubai":"AE","Africa/Cairo":"EG","Africa/Casablanca":"MA","Africa/Algiers":"DZ","Africa/Tunis":"TN","Asia/Baghdad":"IQ",
+        "Asia/Amman":"JO","Asia/Kuwait":"KW","Asia/Qatar":"QA","Asia/Bahrain":"BH","Asia/Muscat":"OM","Asia/Beirut":"LB","Asia/Damascus":"SY","Asia/Aden":"YE",
+        "Africa/Tripoli":"LY","Africa/Khartoum":"SD","Asia/Gaza":"PS","Asia/Hebron":"PS","Africa/Nouakchott":"MR"};
+      const cc = TZ[tz]; const CL = {{ country_langs|tojson }};
+      if (!cc || !CL[cc]) return;
+      document.cookie = "geo=" + cc + ";path=/;max-age=31536000;samesite=lax";
+      if (CL[cc] !== document.documentElement.lang) location.reload();
+    } catch (e) {}
+  })();
+  </script>
+  {% endif %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ version }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

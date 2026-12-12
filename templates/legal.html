@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-5" style="max-width:820px">
+  <article class="glass p-4 p-md-5 legal">
+    {% include "legal/" ~ doc ~ "_" ~ doc_lang ~ ".html" %}
+    {% if doc_lang != lang %}<p class="small muted mt-4 mb-0"><i class="fa-solid fa-language me-1"></i>{{ T.legal_note }}</p>{% endif %}
+  </article>
+</section>
+{% endblock %}
