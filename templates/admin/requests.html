@@ -1,0 +1,97 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import av, pi %}
+{% block title %}Richieste{% endblock %}
+{% block content %}
+{% set labels = {'q': 'Cerca', 'platform': 'Piattaforma', 'status': 'Esito', 'lang': 'Lingua', 'chat': 'Chat', 'date': 'Giorno', 'source': 'Origine'} %}
+<div class="page-head">
+  <div><h1>Richieste</h1><p>{{ total|num }} risultati{% if active %} con i filtri attivi{% endif %}</p></div>
+  <div class="d-flex gap-2 flex-grow-1 flex-md-grow-0 align-items-center flex-wrap">
+  {% with extra_cls = '' %}{% include "admin/_recheck_btn.html" %}{% endwith %}
+  <form class="d-flex gap-2 flex-grow-1" method="get" id="searchForm">
+    {% for k, v in f.items() if v and k != 'q' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <div class="position-relative flex-grow-1">
+      <i class="fa-solid fa-magnifying-glass position-absolute text-mute" style="left:.9rem;top:50%;transform:translateY(-50%)"></i>
+      <input class="form-control" name="q" value="{{ f.q }}" placeholder="Utente, link o chat ID" style="padding-left:2.3rem;border-radius:999px;min-width:240px">
+    </div>
+  </form>
+  </div>
+</div>
+
+<!-- filtri rapidi -->
+<div class="glass p-2 mb-3 d-flex flex-column gap-2" style="border-radius:22px">
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <div class="seg">
+      <a class="{{ 'on' if not f.status }}" href="{{ qurl('admin.requests_page', f, status='') }}">Tutte</a>
+      <a class="{{ 'on' if f.status == 'success' }}" href="{{ qurl('admin.requests_page', f, status='success') }}"><span class="st ok me-1"></span>OK</a>
+      <a class="{{ 'on' if f.status == 'error' }}" href="{{ qurl('admin.requests_page', f, status='error') }}"><span class="st ko me-1"></span>Errori</a>
+    </div>
+    <div class="seg">
+      <a class="{{ 'on' if not f.source }}" href="{{ qurl('admin.requests_page', f, source='') }}">Ovunque</a>
+      <a class="{{ 'on' if f.source == 'bot' }}" href="{{ qurl('admin.requests_page', f, source='bot') }}"><i class="fa-brands fa-telegram me-1"></i>Bot</a>
+      <a class="{{ 'on' if f.source == 'web' }}" href="{{ qurl('admin.requests_page', f, source='web') }}"><i class="fa-solid fa-globe me-1"></i>Sito</a>
+    </div>
+    <form class="d-flex gap-2 ms-md-auto" method="get" id="moreForm">
+      {% for k, v in f.items() if v and k not in ('lang', 'date') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <select class="form-select form-select-sm" name="lang" style="border-radius:999px;width:auto" onchange="this.form.submit()">
+        <option value="">Lingua</option>
+        {% for l in langs %}<option value="{{ l }}" {{ 'selected' if f.lang == l }}>{{ l|upper }}</option>{% endfor %}
+      </select>
+      <input type="date" class="form-control form-control-sm" name="date" value="{{ f.date }}" style="border-radius:999px;width:auto" onchange="this.form.submit()">
+    </form>
+  </div>
+  <div class="chips">
+    <a class="chip {{ 'on' if not f.platform }}" href="{{ qurl('admin.requests_page', f, platform='') }}">Tutti i social</a>
+    {% for p in platforms %}
+    <a class="chip {{ 'on' if f.platform == p.key }}" href="{{ qurl('admin.requests_page', f, platform=p.key) }}"><i class="fa-brands {{ p.fa_icon }}"></i>{{ p.name }}</a>
+    {% endfor %}
+  </div>
+  {% if active %}
+  <div class="d-flex flex-wrap gap-2 align-items-center px-1">
+    <span class="small text-mute">Filtri:</span>
+    {% for k, v in active.items() %}
+    <a class="chip on" href="{{ qurl('admin.requests_page', f, **{k: ''}) }}" title="Rimuovi">{{ labels[k] }}: <b>{{ platform_names.get(v, v) if k == 'platform' else {'success': 'OK', 'error': 'Errore', 'maintenance': 'Manutenzione', 'bot': 'Bot', 'web': 'Sito'}.get(v, v) }}</b><i class="fa-solid fa-xmark x"></i></a>
+    {% endfor %}
+    <a class="small text-mute ms-1" href="{{ url_for('admin.requests_page') }}">Azzera tutto</a>
+  </div>
+  {% endif %}
+</div>
+
+<section class="glass panel">
+  {% if rows %}
+  <!-- desktop -->
+  <table class="tbl desk">
+    <thead><tr><th>Utente</th><th>Social</th><th>Link</th><th>Esito</th><th>Lingua</th><th>Quando</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr data-rid="{{ r.id }}" data-chat="{{ r.chat_id }}" onclick="openRequest({{ r.id }})">
+      <td><div class="d-flex align-items-center gap-2">{{ av(r.name, r.avatar) }}<div><div class="fw-semibold">{{ r.name or '—' }}</div>
+        <div class="small text-mute mono">{{ 'sito / API' if r.chat_id in ('-100', '-200') else r.chat_id }}</div></div></div></td>
+      <td>{{ pi(r) }}</td>
+      <td><span class="trunc mono text-mute">{{ r.message_user }}</span></td>
+      <td><span class="st {{ 'ok' if r.status == 'success' else 'ko' }}"></span></td>
+      <td><span class="tag">{{ (r.language or '?')[:5]|upper }}</span></td>
+      <td class="text-mute small text-nowrap" title="{{ r.ts|ts }}">{{ r.ts|ago }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <!-- mobile -->
+  <div class="list mob">
+    {% for r in rows %}
+    <div class="item" data-rid="{{ r.id }}" data-chat="{{ r.chat_id }}" onclick="openRequest({{ r.id }})">
+      {{ pi(r) }}<div class="main"><div class="t">{{ r.name or '—' }}</div><div class="s mono">{{ r.message_user }}</div></div>
+      <span class="st {{ 'ok' if r.status == 'success' else 'ko' }}"></span><div class="end">{{ r.ts|ago }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="pager">
+    <a class="btn btn-glass btn-sm {{ 'disabled' if page <= 1 }}" href="{{ qurl('admin.requests_page', f, page=page - 1) }}"><i class="fa-solid fa-chevron-left"></i></a>
+    <span>Pagina {{ page }} di {{ pages }}</span>
+    <a class="btn btn-glass btn-sm {{ 'disabled' if page >= pages }}" href="{{ qurl('admin.requests_page', f, page=page + 1) }}"><i class="fa-solid fa-chevron-right"></i></a>
+  </div>
+  {% else %}
+  <div class="empty"><i class="fa-solid fa-filter-circle-xmark"></i>Nessuna richiesta con questi filtri<br>
+    <a class="btn btn-glass btn-sm mt-3" href="{{ url_for('admin.requests_page') }}">Azzera i filtri</a></div>
+  {% endif %}
+</section>
+{% endblock %}

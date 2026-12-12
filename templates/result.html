@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% set title = T.result_from.format(social=platform.name) %}
+{% set description = caption[:160] if caption else T.tagline %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="container py-4 py-md-5">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <span class="plat-ico" style="background:{{ platform.color }};width:46px;height:46px"><i class="fa-brands {{ platform.fa_icon }} fs-5"></i></span>
+      <div>
+        <h1 class="h4 fw-bold mb-0">{{ T.result_from.format(social=platform.name) }}</h1>
+        {% if items|length > 1 %}<span class="muted small">{{ T['items'].format(n=items|length) }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-soft" href="{{ original }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>{{ T.original }}</a>
+      <a class="btn btn-brand" href="{{ url_for('search') }}"><i class="fa-solid fa-plus me-2"></i>{{ T.back }}</a>
+    </div>
+  </div>
+
+  {% if items %}
+  <div class="media-grid {{ 'single' if items|length == 1 }}">
+    {% for item in items %}
+    {% set kind = media_kind(item) %}
+    <div class="glass media-card">
+      <div class="frame">
+        {% if kind == 'video' %}
+        <video controls playsinline preload="metadata" src="{{ media_src(item) }}"></video>
+        {% else %}
+        <img src="{{ media_src(item) }}" alt="{{ platform.name }} {{ loop.index }}" loading="lazy" decoding="async">
+        {% endif %}
+      </div>
+      <div class="actions">
+        <a class="btn btn-brand flex-grow-1" href="{{ media_src(item, dl=True, name=platform.key ~ '_' ~ loop.index) }}"><i class="fa-solid fa-download me-2"></i>{{ T.save }}</a>
+        <a class="btn btn-soft" href="{{ media_src(item) }}" target="_blank" rel="noopener" title="{{ T.open }}"><i class="fa-solid fa-expand"></i></a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if caption %}
+  <div class="glass p-4 mt-4 mx-auto" style="max-width:720px"><p class="caption mb-0">{{ caption }}</p></div>
+  {% endif %}
+</section>
+{% endblock %}

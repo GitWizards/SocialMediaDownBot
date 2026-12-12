@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set title = T.status_title %}
+{% block content %}
+{% set all_ok = status and (status.values()|select('equalto','ok')|list|length == status|length) and not maint %}
+<section class="container py-5" style="max-width:760px">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="h3 fw-bold mb-1">{{ T.status_title }}</h1>
+      <p class="muted mb-0">{{ T.status_sub }}{% if status %} · {{ T.checked.format(ago=(ago ~ ' min')) }}{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="chip"><i class="fa-solid fa-user" style="--c:var(--brand-1)"></i>{{ T.users }} <b>{{ users|num }}</b></span>
+      <span class="chip"><i class="fa-solid fa-download" style="--c:var(--brand-2)"></i>{{ T.downloads }} <b>{{ links|num }}</b></span>
+    </div>
+  </div>
+
+  <div class="glass p-3 mb-3 d-flex align-items-center gap-3">
+    <span class="badge-soft {{ 'badge-ok' if all_ok else 'badge-err' }}"><i class="fa-solid {{ 'fa-circle-check' if all_ok else 'fa-triangle-exclamation' }}"></i></span>
+    <b>{{ T.all_ok if all_ok else T.some_issues }}</b>
+  </div>
+
+  <div class="glass">
+    {% for p in platforms %}
+    {% set st = status.get(p.key) %}
+    <div class="status-row">
+      <div class="d-flex align-items-center gap-3">
+        <span class="plat-ico" style="background:{{ p.color }}"><i class="fa-brands {{ p.fa_icon }}"></i></span>
+        <span class="fw-semibold">{{ p.name }}</span>
+      </div>
+      {% if maint.get('_all') or maint.get(p.key) %}<span class="badge-soft badge-off"><i class="fa-solid fa-screwdriver-wrench me-1"></i>{{ T.maint_badge }}</span>
+      {% elif st == 'ok' %}<span class="badge-soft badge-ok"><span class="dot bg-success me-1"></span>{{ T.operational }}</span>
+      {% elif st %}<span class="badge-soft badge-err" title="{{ st }}"><span class="dot bg-danger me-1"></span>{{ T.status_err }}</span>
+      {% else %}<span class="badge-soft badge-off">—</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

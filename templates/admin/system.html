@@ -1,0 +1,272 @@
+{% extends "admin/base.html" %}
+{% block title %}Sistema{% endblock %}
+{% macro size(b) %}{{ (b / 1048576)|round(1) }} MB{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Sistema</h1><p>Versione {{ version }} · database, servizi e sicurezza</p></div>
+</div>
+
+{% if problems %}
+<div class="glass p-3 mb-3" style="border-left:4px solid var(--ko)">
+  <b><i class="fa-solid fa-triangle-exclamation text-ko me-1"></i>Alcune sezioni non sono disponibili</b>
+  <ul class="small mb-0 mt-1">{% for p in problems %}<li class="mono">{{ p }}</li>{% endfor %}</ul>
+  <a class="small" href="{{ url_for('admin.errors_page') }}">Dettagli nel registro errori →</a>
+</div>
+{% endif %}
+<section class="glass panel mb-3" id="manutenzione">
+  <div class="panel-h"><span class="dot"></span>Manutenzione
+    <span class="act small text-mute">Blocca i download di un social: il bot e il sito avvisano chi manda un link</span></div>
+  <div class="panel-b">
+    {% set allm = maint.get('_all') %}
+    <div class="d-flex flex-wrap align-items-center gap-2 p-2 mb-2 mrow" data-key="_all" style="border-radius:14px;background:var(--line)">
+      <span class="pi" style="background:var(--solid);color:var(--on-solid)"><i class="fa-solid fa-power-off"></i></span>
+      <b class="flex-fill">Tutto il servizio</b>
+      {% if allm %}<span class="tag ko">attiva{% if allm.until %} fino a {{ allm.until.replace('T', ' ')[5:] }}{% endif %}</span>{% endif %}
+      <div class="form-check form-switch m-0"><input class="form-check-input msw" type="checkbox" role="switch" {{ 'checked' if allm }} style="width:2.6em;height:1.4em;cursor:pointer"></div>
+    </div>
+    <div class="row g-2">
+      {% for p in platforms %}{% set m = maint.get(p.key) %}
+      <div class="col-md-6 col-xl-4">
+        <div class="d-flex align-items-center gap-2 p-2 mrow" data-key="{{ p.key }}" style="border-radius:14px;background:var(--line);{{ 'opacity:.5' if allm }}">
+          <span class="pi" style="background:{{ p.color }}"><i class="fa-brands {{ p.fa_icon }}"></i></span>
+          <div class="flex-fill min-w-0"><div class="fw-semibold small">{{ p.name }}</div>
+            {% if m %}<div class="text-ko" style="font-size:.72rem">🛠️ dal {{ (m.since or '')[5:] }}{% if m.until %} · fino a {{ m.until.replace('T', ' ')[5:] }}{% endif %}</div>{% endif %}</div>
+          <div class="form-check form-switch m-0"><input class="form-check-input msw" type="checkbox" role="switch" {{ 'checked' if m }} style="width:2.6em;height:1.4em;cursor:pointer"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- conferma attivazione: nota e orario di fine -->
+<div class="modal fade" id="maintModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content glass" style="border-radius:22px">
+      <div class="modal-body p-4">
+        <h5 class="display fw-bold mb-1">Metti in manutenzione <span id="mName"></span></h5>
+        <p class="small text-mute">Chi manda un link riceverà un avviso invece del download.</p>
+        <label class="small fw-semibold mb-1">Nota per gli utenti (facoltativa)</label>
+        <input class="form-control mb-3" id="mNote" maxlength="300" placeholder="Es. stiamo aggiornando il downloader">
+        <label class="small fw-semibold mb-1">Torna attivo da solo alle (facoltativo)</label>
+        <div class="d-flex gap-2 mb-1 flex-wrap">
+          <input type="datetime-local" class="form-control" id="mUntil" style="max-width:240px">
+          <button class="btn btn-glass btn-sm" data-h="1">+1 h</button><button class="btn btn-glass btn-sm" data-h="3">+3 h</button><button class="btn btn-glass btn-sm" data-h="24">+24 h</button>
+        </div>
+        <p class="small text-mute mb-3">Vuoto = finché non lo riattivi tu.</p>
+        <div class="d-flex gap-2"><button class="btn btn-glass flex-fill" data-bs-dismiss="modal">Annulla</button>
+          <button class="btn btn-ink flex-fill" id="mOk"><i class="fa-solid fa-screwdriver-wrench me-2"></i>Attiva</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid g-main mb-3">
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Downloader
+      <button class="act btn btn-glass btn-sm" id="btnStatus"><i class="fa-solid fa-rotate me-1"></i>Ricontrolla</button></div>
+    <div class="panel-b pt-1">
+      <p class="small text-mute">{% if st_ago is not none %}Ultimo controllo {{ st_ago }} min fa{% else %}Mai controllati{% endif %}</p>
+      <div class="list" style="margin:0 -1.15rem">
+        {% for p in platforms %}{% set s = st.get(p.key) %}{% set tu = tests.get(p.key, {}) %}
+        <div class="item d-block" style="cursor:default" data-key="{{ p.key }}">
+          <div class="d-flex align-items-center gap-2" onclick="this.parentElement.querySelector('.tedit').classList.toggle('d-none')" style="cursor:pointer">
+            <span class="pi" style="background:{{ p.color }}"><i class="fa-brands {{ p.fa_icon }}"></i></span>
+            <span class="fw-semibold flex-fill">{{ p.name }}{% if tu.custom %} <span class="tag">link personalizzato</span>{% endif %}</span>
+            <span class="st {{ 'ok' if s == 'ok' else 'ko' if s else '' }}" title="{{ s or 'non controllato' }}"></span>
+            <i class="fa-solid fa-pen text-mute small ms-1"></i>
+          </div>
+          <div class="tedit d-none mt-2">
+            <div class="small text-mute mb-1">Link usato per il controllo automatico:</div>
+            <div class="d-flex gap-2 flex-wrap">
+              <input class="form-control form-control-sm mono flex-fill turl" value="{{ tu.url }}" style="min-width:220px">
+              <button class="btn btn-glass btn-sm tbtn" data-act="test" title="Prova senza salvare"><i class="fa-solid fa-flask"></i> Prova</button>
+              <button class="btn btn-ink btn-sm tbtn" data-act="save"><i class="fa-solid fa-floppy-disk"></i> Salva</button>
+              {% if tu.custom %}<button class="btn btn-glass btn-sm tbtn" data-act="reset" title="Torna al link predefinito"><i class="fa-solid fa-rotate-left"></i></button>{% endif %}
+            </div>
+            <div class="small mt-1 tres"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Spazio e dati</div>
+    <div class="panel-b">
+      <dl class="kv mb-3">
+        <dt>Database</dt><dd>{{ size(db_size) }}</dd>
+        <dt>Richieste salvate</dt><dd>{{ info.rows|num }}</dd>
+        <dt>Dal</dt><dd>{{ info.first|ts }}</dd>
+        <dt>Schema</dt><dd class="mono">v{{ info.schema }}</dd>
+        <dt>Video temporanei</dt><dd>{{ tmp[0] }} · {{ size(tmp[1]) }}</dd>
+        <dt>Foto profilo</dt><dd>{{ av[0]|num }} salvate · {{ av[1]|num }} default · {{ size(av[2]) }} <span class="text-mute">(nel DB)</span></dd>
+        <dt>Codifica video</dt><dd class="mono">{{ encoder }}</dd>
+        <dt>Registro errori</dt><dd><a href="{{ url_for('admin.errors_page') }}">{{ err.groups|num }} tipi · {{ err.last_24h|num }} nelle ultime 24 h</a></dd>
+        <dt>Cache invii</dt><dd>{{ info.cache[0]|num }} link · {{ info.cache[1]|num }} reinvii istantanei</dd>
+      </dl>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-glass btn-sm" id="btnClean"><i class="fa-solid fa-broom me-1"></i>Svuota temporanei</button>
+        <button class="btn btn-glass btn-sm" id="btnVacuum"><i class="fa-solid fa-database me-1"></i>Ottimizza DB</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid g-main mb-3">
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Novità (changelog)</div>
+    <div class="list">
+      {% for r in changelog %}
+      <details class="item d-block" {{ 'open' if loop.first }}>
+        <summary class="d-flex align-items-center gap-2" style="list-style:none;cursor:pointer">
+          <span class="tag">v{{ r.version }}</span><span class="fw-semibold flex-fill">{{ r.summary }}</span><span class="small text-mute">{{ r.date }}</span>
+        </summary>
+        <ul class="small mt-2 mb-1 ps-3">
+          {% for kind, items in (r.changes or {}).items() %}{% for it in items[:6] %}<li><b class="text-mute">{{ {'added': 'Nuovo', 'changed': 'Cambiato', 'fixed': 'Risolto', 'removed': 'Rimosso', 'security': 'Sicurezza'}.get(kind, kind) }}</b> · {{ it }}</li>{% endfor %}{% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="glass panel">
+    <div class="panel-h"><span class="dot"></span>Accesso e sicurezza</div>
+    <div class="panel-b">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-key fa-fw"></i>
+        <span class="flex-fill">Password</span><span class="tag ok">attiva</span></div>
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-shield-halved fa-fw"></i>
+        <span class="flex-fill">Verifica in due passaggi</span>
+        {% if totp_on %}<span class="tag ok">attiva</span>{% else %}<span class="tag ko">da attivare</span>{% endif %}</div>
+      <p class="small text-mute">Dopo la password viene chiesto il codice di Ente Auth o Google Authenticator.
+        Se cambi telefono, rigenera il QR: al prossimo accesso lo configuri di nuovo.</p>
+      {% if totp_on %}
+      <div class="d-flex gap-2"><input class="form-control form-control-sm mono" id="totpReset" placeholder="Codice attuale" inputmode="numeric" maxlength="6" style="max-width:160px">
+        <button class="btn btn-glass btn-sm" id="btnTotpReset"><i class="fa-solid fa-qrcode me-1"></i>Rigenera QR</button></div>
+      {% endif %}
+      <p class="small text-mute mt-3 mb-0">Collegato come <b>{{ me.name }}</b>{% if owner %} (proprietario){% endif %}.</p>
+    </div>
+  </section>
+</div>
+
+{% if owner %}
+<section class="glass panel mt-3">
+  <div class="panel-h"><span class="dot"></span>Amministratori<span class="act">ognuno con password e 2FA propria</span></div>
+  <div class="list">
+    <div class="item" style="cursor:default">
+      <span class="av" style="background:var(--grad);color:#fff"><i class="fa-solid fa-crown"></i></span>
+      <div class="main"><div class="t">Proprietario</div><div class="s">password del .env{% if owner_tg %} · Telegram <span class="mono">{{ owner_tg }}</span>{% endif %}</div></div>
+      <span class="tag ok">tu</span>
+    </div>
+    {% for a in admin_list %}
+    <div class="item" style="cursor:default" data-admin="{{ a.id }}">
+      <span class="av" style="background:var(--solid);color:var(--on-solid)">{{ a.username[:2]|upper }}</span>
+      <div class="main"><div class="t">{{ a.username }}</div>
+        <div class="s">{% if a.telegram_id %}Telegram <span class="mono">{{ a.telegram_id }}</span>{% else %}solo gestionale{% endif %}
+          · {{ 'ultimo accesso ' ~ a.last_login[:16] if a.last_login else 'mai entrato' }}</div></div>
+      <span class="tag {{ 'ok' if a.totp_on else 'ko' }}">{{ '2FA attiva' if a.totp_on else '2FA al primo accesso' }}</span>
+      <div class="dropdown">
+        <button class="icon-btn" data-bs-toggle="dropdown" style="width:34px;height:34px;flex-basis:34px"><i class="fa-solid fa-ellipsis"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end glass">
+          <li><button class="dropdown-item" data-act="telegram"><i class="fa-brands fa-telegram fa-fw"></i>ID Telegram</button></li>
+          <li><button class="dropdown-item" data-act="password"><i class="fa-solid fa-key fa-fw"></i>Nuova password</button></li>
+          <li><button class="dropdown-item" data-act="reset2fa"><i class="fa-solid fa-qrcode fa-fw"></i>Azzera 2FA</button></li>
+          <li><button class="dropdown-item text-ko" data-act="delete"><i class="fa-solid fa-trash fa-fw"></i>Rimuovi</button></li>
+        </ul>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="panel-b">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="small fw-semibold">Nome utente</label><input class="form-control" id="aUser" autocomplete="off" placeholder="es. marco"></div>
+      <div class="col-md-3"><label class="small fw-semibold">Password (min 8)</label><input class="form-control" id="aPass" type="password" autocomplete="new-password"></div>
+      <div class="col-md-3"><label class="small fw-semibold">ID Telegram <span class="text-mute">(facoltativo)</span></label><input class="form-control mono" id="aTg" inputmode="numeric" placeholder="es. 123456789"></div>
+      <div class="col-md-3"><button class="btn btn-ink w-100" id="aAdd"><i class="fa-solid fa-user-plus me-2"></i>Aggiungi admin</button></div>
+    </div>
+    <p class="small text-mute mt-2 mb-0">Entra dal login con nome utente e password, poi attiva la 2FA. Con l'ID Telegram, nel bot non ha limiti
+      e riceve e conferma le donazioni. Solo tu (proprietario) gestisci questo elenco.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const act = (name, body) => api(`{{ url_for('admin.dashboard') }}/api/system/${name}`, { method: "POST", body: body || {} });
+  const busy = (b, on) => { b.disabled = on; if (on) { b.dataset.html = b.innerHTML; b.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; } else b.innerHTML = b.dataset.html; };
+
+  // manutenzione
+  const modal = new bootstrap.Modal("#maintModal");
+  let pending = null;
+  const pad = (n) => String(n).padStart(2, "0");
+  document.querySelectorAll("[data-h]").forEach((b) => b.onclick = () => {
+    const d = new Date(Date.now() + b.dataset.h * 3600e3);
+    $("#mUntil").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  });
+  const saveMaint = async (key, on, note = "", until = "") => {
+    const r = await api("{{ url_for('admin.maintenance_set') }}", { method: "POST", body: { key, on, note, until } });
+    if (!r.ok) { toast(r.error || "Errore", "ko"); return false; }
+    toast(on ? "Manutenzione attivata" : "Download riattivati"); setTimeout(() => location.reload(), 600); return true;
+  };
+  document.querySelectorAll(".msw").forEach((sw) => sw.addEventListener("change", () => {
+    const row = sw.closest(".mrow");
+    if (!sw.checked) { saveMaint(row.dataset.key, false); return; }
+    sw.checked = false;                                        // si conferma nella finestra
+    pending = row.dataset.key;
+    $("#mName").textContent = pending === "_all" ? "tutto il servizio" : row.querySelector(".fw-semibold").textContent;
+    $("#mNote").value = ""; $("#mUntil").value = ""; modal.show();
+  }));
+  $("#mOk").onclick = async () => { if (await saveMaint(pending, true, $("#mNote").value, $("#mUntil").value)) modal.hide(); };
+
+  // link di test: prova / salva / ripristina
+  document.querySelectorAll(".tbtn").forEach((b) => b.addEventListener("click", async () => {
+    const row = b.closest("[data-key]"), key = row.dataset.key, act = b.dataset.act;
+    const input = row.querySelector(".turl"), res = row.querySelector(".tres"), dot = row.querySelector(".st");
+    busy(b, true); res.textContent = "Prova in corso…"; res.className = "small mt-1 text-mute";
+    let r = await api("{{ url_for('admin.test_url_save') }}", { method: "POST",
+      body: { key, url: act === "reset" ? "" : input.value, save: act !== "test" } });
+    if (act === "save" && !r.ok && r.tested === false && confirm("Il link non funziona. Salvarlo comunque?")) {
+      r = await api("{{ url_for('admin.test_url_save') }}", { method: "POST", body: { key, url: input.value, save: true, force: true } });
+    }
+    busy(b, false);
+    if (r.url) input.value = r.url;
+    dot.className = "st " + (r.ok ? "ok" : "ko");
+    res.className = "small mt-1 " + (r.ok ? "text-ok" : "text-ko");
+    res.textContent = r.ok ? `✓ Funziona: ${r.items} media in ${(r.ms / 1000).toFixed(1)} s${act !== "test" ? " · salvato" : ""}`
+                           : `✗ ${r.error || "Il link non restituisce media"}`;
+    if (act === "reset") setTimeout(() => location.reload(), 900);
+  }));
+
+  $("#btnStatus").onclick = async (e) => { busy(e.currentTarget, true); await act("status"); toast("Controllo completato"); location.reload(); };
+  $("#btnClean").onclick = async (e) => { busy(e.currentTarget, true); const r = await act("clean-temp"); busy(e.currentTarget, false); toast(`${r.deleted} file eliminati`); };
+  $("#btnVacuum").onclick = async (e) => { busy(e.currentTarget, true); await act("vacuum"); toast("Database ottimizzato"); location.reload(); };
+  // amministratori (solo proprietario)
+  const ADM = "{{ url_for('admin.admins_api') }}";
+  const adm = (body) => api(ADM, { method: "POST", body });
+  $("#aAdd") && ($("#aAdd").onclick = async () => {
+    const r = await adm({ action: "add", username: $("#aUser").value.trim(), password: $("#aPass").value, telegram_id: $("#aTg").value.trim() });
+    if (!r.ok) return toast(r.error || "Errore", "ko");
+    toast(`Admin ${r.username} aggiunto`); setTimeout(() => location.reload(), 700);
+  });
+  document.querySelectorAll("[data-admin] [data-act]").forEach((b) => b.onclick = async () => {
+    const row = b.closest("[data-admin]"), id = Number(row.dataset.admin), name = row.querySelector(".t").textContent, a = b.dataset.act;
+    let body = { action: a, id };
+    if (a === "delete" && !confirm(`Rimuovere l'admin ${name}?`)) return;
+    if (a === "reset2fa" && !confirm(`Azzerare la 2FA di ${name}? Al prossimo accesso inquadrerà un nuovo QR.`)) return;
+    if (a === "password") { const p = prompt(`Nuova password per ${name} (min 8 caratteri)`); if (!p) return; body.password = p; }
+    if (a === "telegram") { const t = prompt(`ID Telegram di ${name} (vuoto = nessuno)`, ""); if (t === null) return; body.telegram_id = t.trim(); }
+    const r = await adm(body);
+    if (!r.ok) return toast(r.error || "Errore", "ko");
+    toast("Fatto"); setTimeout(() => location.reload(), 600);
+  });
+  $("#btnTotpReset") && ($("#btnTotpReset").onclick = async () => {
+    if (!confirm("Rigenerare la 2FA? Verrai disconnesso e al prossimo accesso inquadrerai un nuovo QR.")) return;
+    const r = await act("totp-reset", { code: $("#totpReset").value });
+    r.ok ? (location.href = "{{ url_for('admin.login') }}") : toast(r.error, "ko");
+  });
+})();
+</script>
+{% endblock %}

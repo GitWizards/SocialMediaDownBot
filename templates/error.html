@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% set title = T.error_title %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<section class="container py-5 text-center" style="max-width:640px">
+  <div class="glass p-4 p-md-5">
+    <div class="mx-auto mb-3 plat-ico" style="width:64px;height:64px;background:var(--brand-grad);border-radius:20px">
+      <i class="fa-solid {{ 'fa-link-slash' if reason == 'invalid' else 'fa-screwdriver-wrench' if reason in ('server', 'maintenance') else 'fa-face-frown-open' }} fs-3"></i></div>
+    {% if reason == 'maintenance' %}
+    <h1 class="h3 fw-bold">{{ T.maint_all_title if general else T.maint_title.format(platform=platform.name) }}</h1>
+    <p class="muted">{{ T.maint_text }}</p>
+    {% if m.note %}<p class="glass p-3 small mx-auto" style="max-width:460px;border-radius:14px"><i class="fa-regular fa-comment me-2"></i>{{ m.note }}</p>{% endif %}
+    {% if until %}<p class="small"><i class="fa-regular fa-clock me-1"></i>{{ T.maint_until.format(when=until) }}</p>{% endif %}
+    {% else %}
+    <h1 class="h3 fw-bold">{{ T.invalid if reason == 'invalid' else T.server_title if reason == 'server' else T.error_title }}</h1>
+    <p class="muted" style="white-space:pre-line">{{ why if why else T.server_text if reason == 'server' else T.error_text }}</p>
+    {% endif %}
+    {% if reason != 'maintenance' and not why %}
+    <ul class="list-unstyled text-start d-inline-block muted small my-3">
+      {% for tip in T.error_tips %}<li class="mb-1"><i class="fa-solid fa-circle-check me-2 text-grad"></i>{{ tip }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <div class="d-flex justify-content-center gap-2 mt-2">
+      <button class="btn btn-soft" onclick="history.back()"><i class="fa-solid fa-arrow-left me-2"></i>{{ T.go_back }}</button>
+      <a class="btn btn-brand" href="{{ url_for('search') }}"><i class="fa-solid fa-house me-2"></i>{{ T.back }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

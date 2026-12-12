@@ -1,0 +1,168 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import av %}
+{% block title %}Donazioni{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Donazioni</h1><p>Download gratuiti e sblocco con {{ amount }} € · <a href="{{ page }}" target="_blank" rel="noopener">pagina donazione</a> · <a href="{{ paypal }}" target="_blank" rel="noopener">{{ paypal.replace('https://', '') }}</a></p></div>
+</div>
+
+<div class="grid g-kpi mb-3">
+  <div class="glass kpi"><span class="lbl">In attesa</span><span class="val">{{ pending|length }}</span><span class="sub">richieste «Ho donato»</span></div>
+  <div class="glass kpi"><span class="lbl">Sostenitori attivi</span><span class="val">{{ supporters|selectattr('active')|list|length }}</span><span class="sub">{% set tot = supporters|sum(attribute='donations') %}{{ tot }} donazion{{ 'e' if tot == 1 else 'i' }} in totale</span></div>
+  <div class="glass kpi"><span class="lbl">Al limite ora</span><span class="val">{{ ov.at_limit }}</span><span class="sub">su {{ ov.active }} utenti attivi {{ 'questo mese' if cfg.period == 'month' else 'questa settimana' }}</span></div>
+  <div class="glass kpi"><span class="lbl">Azzeramento</span><span class="val">{{ ov.reset.strftime('%d/%m') }}</span><span class="sub">{{ 'mese solare' if cfg.period == 'month' else 'ogni lunedì' }}</span></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="glass panel mb-3">
+      <div class="panel-h"><span class="dot"></span>Da verificare<span class="act">controlla su PayPal il codice nella nota</span></div>
+      {% if pending %}
+      <div class="list">
+        {% for c in pending %}
+        <div class="item" data-claim="{{ c.id }}">
+          {{ av(c.name, c.avatar) }}
+          <div class="main"><div class="t">{{ c.name }} <span class="mono text-mute small">{{ c.user_id }}</span></div>
+            <div class="s">Codice <b class="mono">{{ c.code }}</b> · {{ c.used }} download · {{ c.ts[:16] }}</div></div>
+          <div class="d-flex gap-1">
+            <button class="btn btn-ink btn-sm" data-ok="1"><i class="fa-solid fa-check me-1"></i>Sblocca</button>
+            <button class="btn btn-glass btn-sm" data-ok="0" title="Non trovata"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty"><i class="fa-regular fa-heart"></i>Nessuna richiesta in attesa</div>{% endif %}
+    </section>
+
+    <section class="glass panel mb-3">
+      <div class="panel-h"><span class="dot"></span>Sostenitori</div>
+      <div class="p-3 pb-0 d-flex gap-2">
+        <input class="form-control mono" id="manualId" placeholder="Chat ID da sbloccare a mano" inputmode="numeric">
+        <button class="btn btn-glass text-nowrap" id="manualBtn"><i class="fa-solid fa-heart me-1"></i>Sblocca {{ cfg.days }} gg</button>
+      </div>
+      {% if supporters %}
+      <div class="list">
+        {% for x in supporters %}
+        <div class="item" data-chat="{{ x.user_id }}" onclick="openUser('{{ x.user_id }}')">
+          {{ av(x.name, x.avatar) }}
+          <div class="main"><div class="t">{{ x.name }}</div><div class="s">{{ x.donations }} donazion{{ 'e' if x.donations == 1 else 'i' }}</div></div>
+          <span class="tag {{ 'ok' if x.active else '' }}">{{ 'fino al ' ~ x.until[8:10] ~ '/' ~ x.until[5:7] ~ '/' ~ x.until[:4] if x.active else 'scaduto' }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty"><i class="fa-regular fa-face-smile"></i>Ancora nessun sostenitore</div>{% endif %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="glass panel mb-3">
+      <div class="panel-h"><span class="dot"></span>Limite gratuito
+        <div class="form-check form-switch m-0 ms-auto"><input class="form-check-input" type="checkbox" role="switch" id="qOn" {{ 'checked' if cfg.enabled }} style="width:2.6em;height:1.4em;cursor:pointer"></div>
+      </div>
+      <div class="panel-b">
+        <div class="row g-2 mb-2">
+          <div class="col-5"><label class="small fw-semibold">Download gratis</label><input class="form-control" type="number" min="1" id="qLimit" value="{{ cfg.limit }}"></div>
+          <div class="col-7"><label class="small fw-semibold">Periodo</label>
+            <div class="seg w-100" id="qPeriod">
+              <button type="button" data-p="month" class="{{ 'on' if cfg.period == 'month' }}">Mese</button>
+              <button type="button" data-p="week" class="{{ 'on' if cfg.period == 'week' }}">Settimana</button>
+            </div></div>
+          <div class="col-4"><label class="small fw-semibold">Importo €</label><input class="form-control" type="number" min="0.1" step="0.10" id="qAmount" value="{{ cfg.amount }}"></div>
+          <div class="col-4"><label class="small fw-semibold">Giorni sblocco</label><input class="form-control" type="number" min="1" id="qDays" value="{{ cfg.days }}"></div>
+          <div class="col-4"><label class="small fw-semibold">PayPal.me</label><input class="form-control" id="qPaypal" value="{{ cfg.paypal }}"></div>
+        </div>
+        <button class="btn btn-ink w-100" id="qSave"><i class="fa-solid fa-floppy-disk me-2"></i>Salva</button>
+        <div class="small text-mute mt-2">L'admin non ha limiti. Contano solo i download riusciti (anche dalla cache). Il sito resta libero.</div>
+      </div>
+    </section>
+
+    <section class="glass panel mb-3" id="topMonths">
+      <div class="panel-h"><span class="dot"></span>Chi scarica di più, mese per mese</div>
+      {% set nomi = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'] %}
+      {% set first_active = (ov.months|selectattr('active')|first) %}
+      {% set sel = first_active.month if first_active else ov.months[0].month %}
+      <div class="px-3 pb-2" style="overflow-x:auto">
+        <div class="seg" style="flex-wrap:nowrap;white-space:nowrap">
+          {% for m in ov.months %}<button type="button" data-m="{{ m.month }}" class="{{ 'on' if m.month == sel }}" style="{{ 'opacity:.45' if not m.active }}">{{ nomi[m.month[5:7]|int - 1] }} {{ m.month[2:4] }}</button>{% endfor %}
+        </div>
+      </div>
+      {% for m in ov.months %}
+      <div data-month="{{ m.month }}" class="{{ '' if m.month == sel else 'd-none' }}">
+        {% if m.active %}
+        <div class="small text-mute px-3 pb-2">{{ m.active }} utenti · {{ m.downloads|num }} download ·
+          <b style="color:var(--accent)">{{ m.over }}</b> oltre il limite di {{ cfg.limit }}{{ ' (in una settimana)' if cfg.period == 'week' else '' }}</div>
+        <div class="list">
+          {% for u in m.top %}
+          <div class="item" data-chat="{{ u.user_id }}" onclick="openUser('{{ u.user_id }}')">
+            <span class="mono text-mute small" style="width:1.4rem">{{ loop.index }}</span>
+            {{ av(u.name, u.avatar) }}
+            <div class="main"><div class="t">{{ u.name }}</div>
+              <div class="bar mt-1" style="height:6px"><span style="width:{{ [100, u.total * 100 / m.top[0].total]|min }}%"></span></div></div>
+            <div class="text-end" style="min-width:4.2rem"><b>{{ u.total|num }}</b>
+              <div>{% if u.admin %}<span class="tag">admin</span>{% elif u.over %}<span class="tag ko">oltre</span>{% endif %}</div></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if m.active > m.top|length %}<div class="small text-mute px-3 py-2">… e altri {{ m.active - m.top|length }} utenti</div>{% endif %}
+        {% else %}<div class="empty"><i class="fa-regular fa-calendar"></i>Nessuna attività in questo mese</div>{% endif %}
+      </div>
+      {% endfor %}
+    </section>
+
+    {% if history %}
+    <section class="glass panel">
+      <div class="panel-h"><span class="dot"></span>Storico richieste</div>
+      <div class="list">
+        {% for c in history %}
+        <div class="item"><div class="main"><div class="t">{{ c.name }}</div><div class="s">{{ c.ts[:16] }}</div></div>
+          <span class="tag {{ 'ok' if c.status == 'ok' else 'ko' }}">{{ 'sbloccato' if c.status == 'ok' else 'rifiutata' }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const API = "{{ url_for('admin.donations_api') }}";
+  const post = (body) => api(API, { method: "POST", body });
+
+  document.querySelectorAll("[data-claim] [data-ok]").forEach((b) => b.onclick = async (e) => {
+    const row = e.currentTarget.closest("[data-claim]"), ok = e.currentTarget.dataset.ok === "1";
+    row.querySelectorAll("button").forEach((x) => x.disabled = true);
+    const r = await post({ claim: Number(row.dataset.claim), ok });
+    if (!r.ok) { toast(r.error || "Errore", "ko"); return location.reload(); }
+    toast(ok ? "Sbloccato · utente avvisato su Telegram" : "Rifiutata · utente avvisato");
+    row.remove();
+  });
+
+  $("#manualBtn").onclick = async () => {
+    const id = $("#manualId").value.trim(); if (!id) return $("#manualId").focus();
+    const r = await post({ unlock: id });
+    if (r.ok) { toast(`Sbloccato fino al ${r.until}`); setTimeout(() => location.reload(), 700); } else toast(r.error || "Errore", "ko");
+  };
+
+  let period = "{{ cfg.period }}";
+  $("#qPeriod").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    period = b.dataset.p;
+    $("#qPeriod").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  };
+  const save = async (extra = {}) => {
+    const r = await post({ settings: { enabled: $("#qOn").checked, limit: $("#qLimit").value, period,
+      amount: $("#qAmount").value, days: $("#qDays").value, paypal: $("#qPaypal").value, ...extra } });
+    if (r.ok) { toast("Impostazioni salvate"); setTimeout(() => location.reload(), 600); } else toast("Non salvate", "ko");
+  };
+  $("#qSave").onclick = () => save();
+  $("#topMonths .seg").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("#topMonths .seg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll("#topMonths [data-month]").forEach((x) => x.classList.toggle("d-none", x.dataset.month !== b.dataset.m));
+  };
+  $("#qOn").onchange = () => save();
+})();
+</script>
+{% endblock %}

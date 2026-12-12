@@ -1,0 +1,192 @@
+{% extends "admin/base.html" %}
+{% block title %}News{% endblock %}
+{% block content %}
+<style>
+  .tg-prev{background:var(--line);border-radius:18px;padding:.9rem}
+  .tg-bubble{background:var(--glass-hi);border:1px solid var(--glass-border);border-radius:16px 16px 16px 4px;padding:.7rem .85rem;
+    white-space:pre-wrap;font-size:.92rem;max-width:420px}
+  .tg-btn{display:block;max-width:420px;margin-top:.3rem;padding:.45rem;border-radius:12px;text-align:center;font-size:.85rem;
+    font-weight:600;background:var(--glass-hi);border:1px solid var(--glass-border)}
+  .daypick{display:flex;flex-wrap:wrap;gap:.35rem}
+  .daypick button{border:1px solid var(--glass-border);background:var(--glass-hi);color:var(--mute);border-radius:999px;padding:.3rem .75rem;font-size:.82rem;font-weight:600}
+  .daypick button.on{background:var(--solid);color:var(--on-solid);border-color:transparent}
+</style>
+
+<div class="page-head">
+  <div><h1>News</h1><p>Messaggi a tutti gli utenti del bot · {{ total|num }} chat private attive</p></div>
+</div>
+
+{% if not can_send %}
+<div class="glass p-3 mb-3" style="border-left:4px solid var(--ko)"><b>BOT_TOKEN mancante:</b> impossibile inviare messaggi.</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Annuncio aggiornamento -->
+  <div class="col-lg-6">
+    <section class="glass panel h-100">
+      <div class="panel-h"><span class="dot"></span>Annuncio aggiornamento<span class="act">invio manuale</span></div>
+      <div class="panel-b">
+        <label class="small fw-semibold mb-1" for="nVer">Versione</label>
+        <div class="d-flex gap-2 mb-2">
+          <input class="form-control mono" id="nVer" value="{{ version }}" style="max-width:160px" autocomplete="off">
+          <div class="form-check form-switch d-flex align-items-center gap-2 m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="nSite" checked style="width:2.6em;height:1.4em;cursor:pointer">
+            <label class="small" for="nSite">Pulsante "{{ site_label }}"</label>
+          </div>
+        </div>
+        {% if already %}
+        <div class="small text-ko mb-2"><i class="fa-solid fa-circle-info me-1"></i>La {{ version }} è già stata annunciata il {{ already.ts }} a {{ already.sent|num }} utenti.</div>
+        {% endif %}
+        <div class="tg-prev mb-3">
+          <div class="tg-bubble" id="nPrev">{{ upd_text|safe }}</div>
+          <div id="nBtn">{% for row in upd_rows %}{% for label, url in row %}<span class="tg-btn">{{ label }}</span>{% endfor %}{% endfor %}</div>
+          <div class="small text-mute mt-2">Nella lingua scelta da ogni utente ·
+            {% for name, n in langs[:6] %}{{ name }} {{ n }}{{ ' · ' if not loop.last }}{% endfor %}</div>
+          {% if unset %}<div class="small text-mute mt-1"><i class="fa-solid fa-language me-1"></i>{{ unset|num }} non l'hanno mai scelta:
+            ricevono la lingua di Telegram (o l'inglese) + le bandiere per configurarla. Se la traduzione dà errore → inglese.</div>{% endif %}
+          {% if hinted %}<div class="small text-mute mt-1"><i class="fa-solid fa-circle-question me-1"></i>{{ hinted|num }} hanno scelto una lingua diversa da quella di Telegram:
+            sotto il messaggio, nella lingua di Telegram, "Non capisci? Cambiala con /language".</div>{% endif %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-glass" id="nTest" {{ 'disabled' if not can_send }}><i class="fa-solid fa-flask me-2"></i>Prova (solo a me)</button>
+          <button class="btn btn-ink flex-fill" id="nSend" {{ 'disabled' if not can_send or not total }}><i class="fa-solid fa-paper-plane me-2"></i>Invia a {{ total|num }} utenti</button>
+        </div>
+
+        <div class="glass p-3 mt-3 d-none" id="nBox" style="border-radius:18px">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="dot"></span><b class="flex-fill" id="nTitle">Invio in corso</b>
+            <button class="icon-btn" id="nStop" title="Ferma" style="width:32px;height:32px;flex-basis:32px"><i class="fa-solid fa-stop"></i></button>
+          </div>
+          <div class="bar mb-2"><span id="nBar" style="width:0%"></span></div>
+          <div class="small d-flex justify-content-between"><span id="nCount">0 / 0</span><span class="text-mute" id="nEta"></span></div>
+          <div class="small mt-1"><span class="text-ok fw-semibold" id="nOk">0 inviati</span> · <span class="text-mute" id="nBlocked">0 hanno bloccato il bot</span> · <span class="text-mute" id="nFail">0 errori</span> · <span class="text-mute" id="nFb">0 in inglese</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pubblicità settimanale -->
+  <div class="col-lg-6">
+    <section class="glass panel h-100">
+      <div class="panel-h"><span class="dot"></span>Pubblicità settimanale
+        <div class="form-check form-switch m-0 ms-auto"><input class="form-check-input" type="checkbox" role="switch" id="pOn" {{ 'checked' if cfg.enabled }} style="width:2.6em;height:1.4em;cursor:pointer"></div>
+      </div>
+      <div class="panel-b">
+        <div class="small fw-semibold mb-1">Giorno (alle 08:00)</div>
+        <div class="daypick mb-3" id="pDays">
+          {% for d in days %}<button type="button" data-d="{{ loop.index0 }}" class="{{ 'on' if cfg.weekday == loop.index0 }}">{{ d[:3] }}</button>{% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+          <div class="seg" id="pMode">
+            <button type="button" data-m="all" class="{{ 'on' if cfg.mode == 'all' }}">Tutti ogni settimana</button>
+            <button type="button" data-m="rotation" class="{{ 'on' if cfg.mode == 'rotation' }}">1/4 a rotazione</button>
+          </div>
+          <div class="form-check form-switch d-flex align-items-center gap-2 m-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="pSite" {{ 'checked' if cfg.site_button }} style="width:2.6em;height:1.4em;cursor:pointer">
+            <label class="small" for="pSite">Pulsante sito</label>
+          </div>
+        </div>
+        <div class="tg-prev mb-3">
+          <div class="tg-bubble">{{ promo_text }}</div>
+          {% for row in promo_rows %}{% for label, url in row %}<span class="tg-btn">{{ label }}</span>{% endfor %}{% endfor %}
+          <div class="small text-mute mt-2" id="pInfo">
+            {% if cfg.enabled %}Ogni {{ days[cfg.weekday]|lower }} a circa {{ weekly|num }} utenti{% else %}Disattivata{% endif %}</div>
+        </div>
+        <button class="btn btn-glass" id="pTest" {{ 'disabled' if not can_send }}><i class="fa-solid fa-flask me-2"></i>Prova (solo a me)</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="glass panel mt-3">
+  <div class="panel-h"><span class="dot"></span>Ultimi invii</div>
+  {% if history %}
+  <div class="list">
+    {% for h in history %}
+    <div class="item">
+      <span class="pi" style="background:var(--solid);color:var(--on-solid)"><i class="fa-solid {{ 'fa-rocket' if h.kind == 'update' else 'fa-bullhorn' }}"></i></span>
+      <div class="main"><div class="t">{{ 'Aggiornamento ' ~ h.title if h.kind == 'update' else h.title }}{% if h.cancelled %} <span class="tag ko">fermato</span>{% endif %}</div>
+        <div class="s">{{ h.sent|num }} / {{ h.total|num }} inviati{% if h.blocked %} · {{ h.blocked }} bloccati{% endif %}{% if h.failed %} · {{ h.failed }} errori{% endif %}</div></div>
+      <div class="end">{{ h.ts }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty"><i class="fa-regular fa-paper-plane"></i>Nessun invio ancora</div>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const NEWS = "{{ url_for('admin.news_send') }}", PROMO = "{{ url_for('admin.promo_save') }}";
+  const tpl = {{ upd_text|tojson }}, cur = {{ version|tojson }}, days = {{ days|tojson }}, total = {{ total }};
+  let timer = null;
+
+  /* anteprima: la versione si aggiorna mentre scrivi */
+  $("#nVer").addEventListener("input", (e) => {
+    $("#nPrev").innerHTML = tpl.replace(esc(cur), esc(e.target.value.trim() || cur));
+  });
+  $("#nSite").addEventListener("change", (e) => $("#nBtn").classList.toggle("d-none", !e.target.checked));
+
+  function render(j) {
+    const box = $("#nBox");
+    if (!j || (!j.running && !j.ended)) { box.classList.add("d-none"); return; }
+    box.classList.remove("d-none");
+    $("#nBar").style.width = (j.total ? Math.round(j.done * 100 / j.total) : 0) + "%";
+    $("#nCount").textContent = `${j.done} / ${j.total} utenti`;
+    $("#nEta").textContent = j.running ? (j.eta != null ? `⏳ ~${fmtSec(j.eta)}` : "avvio…") : (j.cancelled ? "fermato" : "completato");
+    $("#nOk").textContent = `${j.ok || 0} inviati`;
+    $("#nBlocked").textContent = `${j.blocked || 0} hanno bloccato il bot`;
+    $("#nFail").textContent = `${j.failed || 0} errori`;
+    $("#nFb").textContent = `${j.fallback || 0} ripiegati in inglese`;
+    $("#nTitle").textContent = j.running ? `Invio versione ${j.version}` : `Versione ${j.version}: invio finito`;
+    $("#nStop").classList.toggle("d-none", !j.running);
+    $("#nSend").disabled = !!j.running;
+    if (!j.running && timer) { clearInterval(timer); timer = null; toast(`Annuncio inviato a ${j.ok || 0} utenti`); }
+  }
+  const poll = async () => { try { render(await api(NEWS)); } catch (e) {} };
+
+  async function send(force = false) {
+    const version = $("#nVer").value.trim(), site = $("#nSite").checked;
+    if (!force && !confirm(`Inviare "aggiornato alla versione ${version}" a ${total} utenti?`)) return;
+    const r = await api(NEWS, { method: "POST", body: { version, site, force } });
+    if (r.confirm) { if (confirm(r.error + "\n\nInviarla di nuovo?")) return send(true); return; }
+    if (!r.ok && !r.running) return toast(r.error || "Invio non riuscito", "ko");
+    render(r); if (!timer) timer = setInterval(poll, 1500);
+  }
+  $("#nSend").onclick = () => send();
+  $("#nStop").onclick = async () => { await api(NEWS, { method: "DELETE" }); poll(); };
+  $("#nTest").onclick = async () => {
+    const r = await api(NEWS, { method: "POST", body: { version: $("#nVer").value.trim(), site: $("#nSite").checked, test: true } });
+    toast(r.ok ? `Prova inviata in ${r.lang}` : (r.error || "Invio non riuscito"), r.ok ? "ok" : "ko");
+  };
+  api(NEWS).then((j) => { if (j && j.running) { render(j); timer = setInterval(poll, 1500); } }).catch(() => {});
+
+  /* pubblicità: ogni modifica si salva subito */
+  async function save(body) {
+    const r = await api(PROMO, { method: "POST", body });
+    if (!r.ok) return toast("Impostazioni non salvate", "ko");
+    const c = r.cfg;
+    $("#pInfo").textContent = c.enabled
+      ? `Ogni ${days[c.weekday].toLowerCase()} a circa ${c.mode === "all" ? total : Math.ceil(total / 4)} utenti` : "Disattivata";
+    toast("Impostazioni salvate");
+  }
+  $("#pOn").onchange = (e) => save({ enabled: e.target.checked });
+  $("#pSite").onchange = (e) => save({ site_button: e.target.checked });
+  $("#pDays").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("#pDays").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    save({ weekday: Number(b.dataset.d) });
+  };
+  $("#pMode").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    $("#pMode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    save({ mode: b.dataset.m });
+  };
+  $("#pTest").onclick = async () => {
+    const r = await api(PROMO, { method: "POST", body: { test: true } });
+    toast(r.ok ? `Prova inviata in ${r.lang}` : (r.error || "Invio non riuscito"), r.ok ? "ok" : "ko");
+  };
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,721 @@
+{
+  "project": "SocialMediaDownBot",
+  "format": "Semantic Versioning 2.0 — https://semver.org",
+  "releases": [
+    {
+      "version": "2.17.6",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "TikTok: link corti che dal server portano alla home",
+      "changes": {
+        "changed": [
+          "Il link corto viene risolto guardando ogni redirect, non solo l'ultimo",
+          "scripts/prova_link.py mostra i singoli redirect del link corto"
+        ],
+        "fixed": [
+          "TikTok: se dal server il link corto (vm./vt.tiktok.com) porta alla home, non si dà più il video per rimosso: il link passa così com'è a ssstik/tikdown/tikwm, che lo risolvono da soli"
+        ]
+      }
+    },
+    {
+      "version": "2.17.5",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "TikTok: ogni fonte che non funziona finisce negli errori",
+      "changes": {
+        "added": [
+          "Registro errori: ssstik, tikdown e tikwm segnalano i guasti (tipo «Fonte non funzionante», luogo tiktok/<fonte>) anche quando il video arriva da un'altra fonte"
+        ],
+        "changed": [
+          "Video rimossi e post con foto non vengono segnalati come guasti"
+        ]
+      }
+    },
+    {
+      "version": "2.17.4",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "TikTok: ssstik e tikdown per i video, tikwm resta per foto e riserva",
+      "changes": {
+        "added": [
+          "Video TikTok da ssstik.io (prima fonte) e tikdown.com (seconda fonte); token letti ogni volta dalle home"
+        ],
+        "changed": [
+          "tikwm resta per i post con foto e come ultima riserva dei video",
+          "Se il link di una fonte è scaduto o non è un video, si passa da solo alla fonte successiva",
+          "scripts/prova_link.py controlla anche ssstik e tikdown"
+        ]
+      }
+    },
+    {
+      "version": "2.17.3",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "Diagnostica di un link",
+      "changes": {
+        "added": [
+          "scripts/prova_link.py: prova un link passo per passo dal server (servizi raggiungibili, Cloudflare, downloader, file prodotto)"
+        ]
+      }
+    },
+    {
+      "version": "2.17.2",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "TikTok di nuovo veloce",
+      "changes": {
+        "fixed": [
+          "TikTok: il metodo usato su tikwm è finito dietro Cloudflare (403) e ogni link aspettava circa 45 secondi o falliva; ora si usa l'API semplice di tikwm (2-3 secondi), con yt-dlp di riserva",
+          "TikTok: link a un profilo → spiegazione all'utente invece di errore generico"
+        ]
+      }
+    },
+    {
+      "version": "2.17.1",
+      "date": "2026-11-18",
+      "type": "patch",
+      "summary": "JSON di Threads in chat",
+      "changes": {
+        "changed": [
+          "Rimossi dalla cache i video Threads salvati per errore come documento"
+        ],
+        "fixed": [
+          "Video di Threads: threadsdown.to ora risponde con un JSON al posto del file e il bot lo inviava in chat (e il sito lo mostrava); ora si usa il link diretto del video o il file indicato nel JSON",
+          "Rete di sicurezza: JSON, pagine HTML o testo non vengono mai inviati come media"
+        ]
+      }
+    },
+    {
+      "version": "2.17.0",
+      "date": "2026-11-15",
+      "type": "minor",
+      "summary": "Ricontrollo automatico e nuovo tentativo",
+      "changes": {
+        "added": [
+          "Ricontrollo automatico di tutti i link in errore alle 08:00, 16:00 e 00:00, con rinvio in chat dei link riparati e riepilogo agli admin",
+          "Nuovo tentativo automatico dopo un errore in chat: attesa casuale fino a 5 minuti, se funziona il contenuto arriva in chat"
+        ],
+        "changed": [
+          "Ricontrollo spostato in un modulo comune a bot e gestionale, con lock per non farne due insieme; il menu mostra orari e ultimo ricontrollo"
+        ]
+      }
+    },
+    {
+      "version": "2.16.0",
+      "date": "2026-11-13",
+      "type": "minor",
+      "summary": "Correzioni dal registro errori",
+      "changes": {
+        "added": [
+          "Messaggi specifici per l'utente in 9 lingue: storia, contenuto privato, rimosso, diretta, link a un profilo"
+        ],
+        "changed": [
+          "Registro errori: ricontrolli, test e pagina Stato non lo gonfiano più; guasti di rete in un'unica riga; niente avvisi di urllib3/apscheduler; errori uguali raggruppati anche se il link cambia; azzerato una volta all'aggiornamento",
+          "Job di rinvio dei link risolti: non si sovrappone più a se stesso"
+        ],
+        "fixed": [
+          "Instagram: threadsdown.to non accetta più i link Instagram e faceva cadere il modulo ('NoneType' object has no attribute 'get', 905 volte); tolto dalla catena, ora Instaloader → embed → yt-dlp",
+          "X: link con /video/1 o /photo/1 in coda non venivano trovati (9 su 9 falliti); l'ID si legge in qualunque forma del link, riserva vxtwitter e yt-dlp",
+          "TikTok: tikwm accetta 1 richiesta al secondo → richieste distanziate e riprovate; link /photo/ convertiti; link corti risolti; riserva yt-dlp",
+          "Facebook: post con foto (share/p, permalink dei gruppi) ora scaricati; 404 e storie spiegati all'utente; riserva yt-dlp per i video",
+          "YouTube: 'Requested format is not available' → unione audio+video sul server; video rimossi o privati spiegati all'utente",
+          "Bluesky: post cancellati (errore 400) e media nei post citati",
+          "Chi aveva finito i download gratuiti non riceveva nessun messaggio se Telegram rifiutava l'anteprima (Webpage_url_invalid, 27 volte): ora il messaggio parte comunque",
+          "Album pesanti: 'Request Entity Too Large' → gruppi da massimo 45 MB",
+          "Link incollati male (due link attaccati, caratteri estranei in coda) ripuliti prima del download"
+        ]
+      }
+    },
+    {
+      "version": "2.15.4",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Sblocca tutti",
+      "changes": {
+        "added": [
+          "Utenti: pulsante «Sblocca tutti» che segna di nuovo come attivi tutti gli utenti risultati bloccati (chi ha davvero bloccato il bot viene risegnato al primo invio); conteggio dei bloccati sul filtro"
+        ]
+      }
+    },
+    {
+      "version": "2.15.3",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Album di foto Threads",
+      "changes": {
+        "changed": [
+          "Cache: rimossi di nuovo gli album Threads/Instagram salvati come video"
+        ],
+        "fixed": [
+          "Album di Threads/Instagram (es. 3 foto) inviati come video: il proxy dichiara 'video/mp4' anche per le foto, ora il tipo si legge dai primi byte del file in ogni invio (album, singoli, inline)"
+        ]
+      }
+    },
+    {
+      "version": "2.15.2",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Classifica mensile in Donazioni",
+      "changes": {
+        "changed": [
+          "Donazioni: al posto della tabella delle soglie, classifica di chi scarica di più per ogni mese (ultimi 12), con totale, barra, chi supera il limite e admin; clic su un utente per il dettaglio"
+        ],
+        "fixed": [
+          "Foto profilo salvate col vecchio metodo t.me (spesso il logo di Telegram) eliminate: vengono riprese dalla Bot API in sottofondo"
+        ]
+      }
+    },
+    {
+      "version": "2.15.1",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Foto di Threads inviate come foto",
+      "changes": {
+        "changed": [
+          "Svuotate dalla cache le foto Threads/Instagram salvate per errore come video"
+        ],
+        "fixed": [
+          "Foto di Threads (e Instagram tramite threadsdown.to) inviate come video: i link proxy senza estensione ora vengono riconosciuti dal contenuto (Content-Type e primi byte), sia nel bot sia sul sito",
+          "Rete di sicurezza: un file scaricato come video che in realtà è un'immagine viene inviato come foto"
+        ]
+      }
+    },
+    {
+      "version": "2.15.0",
+      "date": "2026-11-10",
+      "type": "minor",
+      "summary": "Lingua polacca",
+      "changes": {
+        "added": [
+          "Polacco (🇵🇱 Polski) per bot e sito: tutti i testi, comandi del menu, news, limite e donazioni; riconosciuto anche dalla posizione (Polonia / fuso di Varsavia)"
+        ],
+        "changed": [
+          "/usage aggiunto all'aiuto del bot in tutte le lingue"
+        ]
+      }
+    },
+    {
+      "version": "2.14.0",
+      "date": "2026-11-10",
+      "type": "minor",
+      "summary": "Lingua automatica dal browser e dalla posizione",
+      "changes": {
+        "added": [
+          "Sito: lingua scelta in automatico dalle lingue del browser in ordine di preferenza (pt-BR → portoghese), poi dalla posizione (paese da Cloudflare/proxy o dal fuso orario del dispositivo, senza servizi esterni), poi inglese; la scelta manuale vince sempre"
+        ],
+        "fixed": [
+          "Testi del sito ancora fissi tradotti (Stato, Errore, nota dei documenti legali) e og:locale corretto per le anteprime"
+        ]
+      }
+    },
+    {
+      "version": "2.13.0",
+      "date": "2026-11-10",
+      "type": "minor",
+      "summary": "Admin multipli, oblio con statistiche anonime, pagina donazione",
+      "changes": {
+        "added": [
+          "Amministratori multipli (Sistema → Amministratori): password e 2FA personali, ID Telegram facoltativo per non avere limiti e confermare donazioni/segnalazioni",
+          "Pagina /dona con anteprima: immagine con l'importo per il link mandato dal bot",
+          "Importo della donazione con decimali (es. 0,50 €)",
+          "Recupero in sottofondo delle foto profilo mancanti per tutti gli utenti (Bot API)"
+        ],
+        "changed": [
+          "Cancellazione dati: le richieste restano come statistiche anonime con link segnaposto e ID casuale; tolti anche foto, donazioni e ID negli errori",
+          "Donazioni: simulazione del limite mese per mese (12 mesi, anche quelli vuoti)"
+        ],
+        "removed": [
+          "Esportazione CSV dal gestionale"
+        ]
+      }
+    },
+    {
+      "version": "2.12.2",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Gestionale con i colori della mascotte",
+      "changes": {
+        "changed": [
+          "Gestionale (/admin) con la palette della mascotte Grabbit: sfondo caldo, stati attivi, pulsanti, barre e grafico in sfumatura carota-corallo-frutti di bosco, tema chiaro e scuro",
+          "cleanup.sh rimuove anche diagnosi.txt"
+        ],
+        "fixed": [
+          "Barra mobile del gestionale: etichetta 'Dona' che non usciva più dal pulsante"
+        ]
+      }
+    },
+    {
+      "version": "2.12.1",
+      "date": "2026-11-10",
+      "type": "patch",
+      "summary": "Script di verifica dei file",
+      "changes": {
+        "added": [
+          "scripts/verifica.sh: confronta i file sul server con il rilascio (mancanti, diversi, in più) e crea uno zip con sole impronte e info tecniche da mandare a Claude",
+          "MANIFEST.sha256 incluso in ogni zip"
+        ]
+      }
+    },
+    {
+      "version": "2.12.0",
+      "date": "2026-11-10",
+      "type": "minor",
+      "summary": "Mascotte Grabbit e rinvio dei link risolti",
+      "changes": {
+        "added": [
+          "Link risolti rinviati in chat: quando un link in errore torna a funzionare (Ricontrolla errori o Riprova il download) chi l'aveva chiesto lo riceve automaticamente, nella sua lingua, senza contare nel limite"
+        ],
+        "changed": [
+          "Il nome resta Social Media Downloader / @SocialMediaDownBot: Grabbit diventa la mascotte (icona, animazione, sito); il bot non cambia più nome, aggiorna solo le descrizioni",
+          "Codice per la nota PayPal ora SMD-…"
+        ]
+      }
+    },
+    {
+      "version": "2.11.0",
+      "date": "2026-11-10",
+      "type": "minor",
+      "summary": "Grabbit: nuova identità, limite gratuito e donazioni",
+      "changes": {
+        "added": [
+          "Nuova identità Grabbit 🐰: nome, icona (tutte le misure, avatar Telegram, OG), palette, animazione di attesa, sito e gestionale; nome e descrizioni del bot impostati in automatico in 8 lingue",
+          "Limite gratuito (default 30 download/mese) e sblocco con donazione di 1 € su PayPal: pulsanti Dona/Ho donato, conferma admin da Telegram o dal gestionale, utente avvisato nella sua lingua",
+          "Gestionale → Donazioni: richieste da verificare, sostenitori, sblocco manuale, impostazioni e simulazione del limite sui dati reali; stato del limite nel pannello utente",
+          "Comando /usage e avvisi quando restano 5 e 1 download"
+        ],
+        "changed": [
+          "Foto profilo prese direttamente da Telegram quando l'utente scarica (max 1 controllo al giorno); rimossi metodo t.me e rigenerazione massiva",
+          "Termini e privacy aggiornati (limite, donazioni PayPal, Google Fonts, servizi Instagram/Pinterest)"
+        ]
+      }
+    },
+    {
+      "version": "2.10.3",
+      "date": "2026-11-05",
+      "type": "patch",
+      "summary": "Prova nella lingua giusta",
+      "changes": {
+        "fixed": [
+          "L'invio di prova (solo a me) usava sempre l'italiano: ora usa lingua scelta, bandiere e avviso /language come l'invio vero"
+        ]
+      }
+    },
+    {
+      "version": "2.10.2",
+      "date": "2026-11-05",
+      "type": "patch",
+      "summary": "Avviso cambio lingua",
+      "changes": {
+        "added": [
+          "News e pubblicità: se la lingua scelta è diversa da quella di Telegram (es. Telegram IT, scelta AR) il messaggio resta nella lingua scelta e sotto, nella lingua di Telegram, c'è 'Non capisci? Cambiala con /language'"
+        ]
+      }
+    },
+    {
+      "version": "2.10.1",
+      "date": "2026-11-05",
+      "type": "patch",
+      "summary": "News nella lingua scelta",
+      "changes": {
+        "added": [
+          "Chi non ha mai scelto la lingua riceve la lingua di Telegram o l'inglese + bandiere per configurarla; il messaggio si riscrive nella lingua scelta",
+          "Se l'invio tradotto dà errore si rimanda in inglese"
+        ],
+        "fixed": [
+          "Annuncio e pubblicità nella lingua scelta dall'utente (prima chi non l'aveva scelta riceveva l'italiano)"
+        ]
+      }
+    },
+    {
+      "version": "2.10.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Pagina News",
+      "changes": {
+        "added": [
+          "Gestionale → News: annuncio manuale 'bot aggiornato alla versione X' a tutti gli utenti, tradotto, con anteprima, prova e invio in background",
+          "Pubblicità settimanale configurabile (giorno, tutti o a rotazione, pulsante sito) e storico invii"
+        ],
+        "changed": [
+          "La pubblicità settimanale ora va a tutti gli utenti (prima 1/4 a rotazione) e include il pulsante del sito"
+        ]
+      }
+    },
+    {
+      "version": "2.9.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Foto profilo in base64 nel database",
+      "changes": {
+        "added": [
+          "Foto profilo salvate nel DB come base64 (JPEG 96 px), metodo veloce t.me + Bot API di riserva, foto dei gruppi",
+          "Immagine di default con iniziali quando la foto non c'è",
+          "Gestionale: tasto Rigenera foto (thread separato con avanzamento) e aggiornamento per singolo utente; se fallisce resta la vecchia"
+        ],
+        "changed": [
+          "Le vecchie cache/*.jpg vengono importate nel DB e rimosse all'avvio del bot"
+        ]
+      }
+    },
+    {
+      "version": "2.8.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Animazione di attesa e download inline in qualsiasi chat",
+      "changes": {
+        "added": [
+          "Animazione 'Cerco il contenuto' al posto dell'immagine statica (caricata una volta, riusata via file_id)",
+          "Inline: @SocialMediaDownBot link in qualsiasi chat scarica e trasforma il messaggio nel contenuto, con avanzamento live",
+          "Pulsante 'Avvia download' di riserva e 'Vedi tutti' per gli album inline",
+          "STORAGE_CHAT_ID per i caricamenti dei messaggi inline"
+        ],
+        "fixed": [
+          "Segnalazione link da messaggi inline (nessuna chat)"
+        ]
+      }
+    },
+    {
+      "version": "2.7.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Instagram e Pinterest senza servizi esterni",
+      "changes": {
+        "added": [
+          "Instagram via Instaloader anonimo con pausa automatica e riserva threadsdown.to",
+          "Pinterest: estrazione diretta di video mp4 e immagini originals dalla pagina del pin"
+        ],
+        "changed": [
+          "Sessione Instagram facoltativa (INSTAGRAM_USER / INSTAGRAM_SESSION_FILE)"
+        ]
+      }
+    },
+    {
+      "version": "2.6.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Manutenzione per piattaforma e ricontrollo degli errori",
+      "changes": {
+        "added": [
+          "Manutenzione dal gestionale (Sistema): interruttore per ogni social e per tutto il servizio, nota per gli utenti e orario di fine opzionale (+1/+3/+24 h) con riattivazione automatica",
+          "Con un social in manutenzione il bot risponde subito con un avviso nella lingua dell'utente (nota e orario inclusi); sito, API v1/v2 e modalità inline lo rispettano",
+          "Sito: pagina di manutenzione, badge 'In manutenzione' nello status, icona sulle piattaforme e avviso già mentre si incolla il link",
+          "Banner 'Manutenzione attiva' nella dashboard del gestionale",
+          "Pulsante 'Ricontrolla errori' (Home e Richieste; 7 giorni, 30 giorni o tutti): ricontrolla in un thread separato i link finiti in errore, 3 alla volta, senza bloccare sito e bot; i link che ora funzionano tornano 'OK'",
+          "Riquadro di avanzamento del ricontrollo visibile da ogni pagina del gestionale, con tempo stimato, riparati per social e pulsante Ferma"
+        ],
+        "changed": [
+          "Controlli (stato servizi, test dei link, ricontrollo) in modalità solo verifica: nessun download completo e nessuna conversione ffmpeg",
+          "Le richieste bloccate dalla manutenzione vengono registrate con esito 'maintenance'"
+        ]
+      }
+    },
+    {
+      "version": "2.5.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Registro errori e link di test modificabili",
+      "changes": {
+        "added": [
+          "errors.db: database separato con tutti gli errori di sito, bot, downloader e ffmpeg, con traceback, contesto e ultimi link; errori uguali raggruppati con contatore; token e password rimossi; pensato per essere inviato e analizzato",
+          "Gestionale → Errori: elenco filtrabile (sito/bot/downloader/ffmpeg), ricerca, dettaglio con traceback copiabile, 'Risolto', svuota, download di errors.db",
+          "Gestionale → Sistema: link di test dei downloader modificabili con 'Prova' (senza salvare), 'Salva' (solo se funziona, o forzato) e ripristino del predefinito; salvati nel database",
+          "Registrati anche i link che non restituiscono media (il servizio esterno potrebbe essere cambiato)"
+        ],
+        "changed": [
+          "Nel log a schermo una riga per errore; il traceback completo solo in errors.db",
+          "Pagina 500 del sito con messaggio chiaro al posto di quella generica"
+        ],
+        "fixed": [
+          "Internal Server Error su /admin/sistema: ogni sezione della pagina è indipendente e un problema viene mostrato come avviso invece di bloccarla",
+          "La pagina Sistema non aspetta più il controllo live di tutti i downloader: parte in background"
+        ]
+      }
+    },
+    {
+      "version": "2.4.1",
+      "date": "2026-11-05",
+      "type": "patch",
+      "summary": "Tempo mancante invece del tempo trascorso",
+      "changes": {
+        "changed": [
+          "Il messaggio di avanzamento mostra una stima del tempo che manca alla fine della fase (download, conversione, compressione), calcolata sulla velocità reale e smussata per non saltare; sotto i 5 secondi 'Quasi fatto…'"
+        ]
+      }
+    },
+    {
+      "version": "2.4.0",
+      "date": "2026-11-05",
+      "type": "minor",
+      "summary": "Messaggio di avanzamento e bot ottimizzato",
+      "changes": {
+        "added": [
+          "Messaggio di elaborazione immediato che si aggiorna da solo (ricerca, download %, conversione %, compressione %, coda, invio, tempo trascorso) e alla fine si trasforma nel video/foto; in caso di errore diventa il messaggio d'errore con Segnala",
+          "Cache degli invii (file_id Telegram) nel database: lo stesso link viene reinviato all'istante senza riscaricarlo, anche in modalità inline; scadenza 30 giorni",
+          "Limite di download contemporanei per utente (MAX_PARALLEL_PER_USER, default 3) contro lo spam",
+          "Coda per le conversioni ffmpeg (FFMPEG_JOBS, default 2): il server non si satura e l'utente vede che è in coda",
+          "Gestione automatica dei limiti di Telegram (AIORateLimiter con nuovi tentativi dopo i 429)",
+          "Statistiche della cache nella pagina Sistema del gestionale"
+        ],
+        "changed": [
+          "Logica d'invio spostata in delivery.py; foto oltre 10 MB inviate come documento",
+          "Database: migrazione automatica allo schema v3 (tabella media_cache)"
+        ]
+      }
+    },
+    {
+      "version": "2.3.2",
+      "date": "2026-11-05",
+      "type": "patch",
+      "summary": "Una sola istanza di bot e sito",
+      "changes": {
+        "added": [
+          "Controllo all'avvio: se un'altra istanza usa già lo stesso token (anche su un altro computer) il bot non parte",
+          "Se il conflitto si presenta durante l'esecuzione e persiste, il bot si ferma da solo invece di contendersi gli aggiornamenti",
+          "Lock di istanza unica anche per il sito (python run_api.py e gunicorn)",
+          "scripts/screen.sh: start / stop / restart / status / log di bot e sito in screen senza doppioni"
+        ],
+        "fixed": [
+          "telegram.error.Conflict con più copie del bot attive: una seconda copia sullo stesso server ora esce subito (lock di sistema), senza lasciare screen in più"
+        ]
+      }
+    },
+    {
+      "version": "2.3.1",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "Il bot parte anche senza Pillow",
+      "changes": {
+        "fixed": [
+          "ModuleNotFoundError PIL all'avvio se le dipendenze non sono aggiornate: Pillow ora è opzionale, senza si invia il fotogramma semplice o solo il testo con i pulsanti"
+        ]
+      }
+    },
+    {
+      "version": "2.3.0",
+      "date": "2026-11-04",
+      "type": "minor",
+      "summary": "Video troppo grandi: compressione o anteprima con link",
+      "changes": {
+        "added": [
+          "Video oltre il limite di Telegram ma brevi (fino a SHRINK_MAX_MINUTES, default 10 min): compressione con bitrate calcolato sulla durata e risoluzione adattata, usando la GPU se disponibile",
+          "Video lunghi e grandi: immagine di anteprima accattivante (fotogramma, play, durata, peso, social) con testo e pulsanti Guarda / Scarica / Originale",
+          "Pagina /v/<video> sul sito: player, download e anteprima del link con il fotogramma (og:image + og:video); il video resta disponibile SHARE_HOURS ore (default 24)",
+          "Video oltre MAX_DOWNLOAD_MB: anteprima con link al sito e all'originale",
+          "Messaggio di stato durante la compressione e azione 'sta inviando un video' continua"
+        ],
+        "changed": [
+          "Pulizia temp_folder: 2 ore per i file normali, SHARE_HOURS per i video condivisi; informativa privacy aggiornata",
+          "Nuova dipendenza Pillow (poetry.lock compatibile con Poetry 1.5); font Inter incluso in static/fonts"
+        ]
+      }
+    },
+    {
+      "version": "2.2.2",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "GPU Intel per i video, scelta automatica di ffmpeg",
+      "changes": {
+        "added": [
+          "Scelta automatica del binario ffmpeg funzionante (/usr/bin, /usr/local/bin o FFMPEG_BIN) per ogni encoder",
+          "Rilevamento automatico del nodo /dev/dri della GPU Intel per VAAPI (Quick Sync)",
+          "scripts/setup-video.sh: installa ffmpeg di Debian, driver VAAPI Haswell e permessi del gruppo render, poi verifica"
+        ],
+        "changed": [
+          "Ordine encoder: VAAPI → QSV → NVENC → processore; diagnostica che prova ogni binario ffmpeg e mostra GPU e driver di ogni nodo"
+        ],
+        "fixed": [
+          "Video non convertiti sul server: l'ffmpeg in /usr/local/bin non ha encoder H.264 (né libx264 né NVENC utilizzabile)"
+        ]
+      }
+    },
+    {
+      "version": "2.2.1",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "Video con la scheda video e diagnostica del server",
+      "changes": {
+        "added": [
+          "Codifica video con la scheda video quando disponibile (NVIDIA NVENC → Intel QSV → VAAPI), con il processore (libx264) come riserva; scelta forzabile con FFMPEG_ENCODER nel .env",
+          "scripts/diagnose.sh: raccoglie caratteristiche del server, GPU, ffmpeg, prova degli encoder, stato del progetto (senza mostrare segreti)",
+          "Encoder in uso visibile nel log all'avvio del bot e nella pagina Sistema del gestionale"
+        ],
+        "changed": [
+          "Se un encoder fallisce si prova automaticamente il successivo prima di inviare l'originale"
+        ],
+        "fixed": [
+          "Gli errori di ffmpeg ora riportano il messaggio reale invece del solo codice d'uscita"
+        ]
+      }
+    },
+    {
+      "version": "2.2.0",
+      "date": "2026-11-04",
+      "type": "minor",
+      "summary": "Nuovo gestionale liquid glass, 2FA obbligatoria",
+      "changes": {
+        "added": [
+          "Gestionale riscritto in stile liquid glass (come Jaylenger e JoyCollection): bianco/nero/grigi, Bricolage Grotesque + Geist + Geist Mono, navbar a pillola, barra in basso su mobile per l'uso a una mano, tema chiaro di base con il selettore nel menù",
+          "Dashboard: saluto, KPI con confronto sul periodo precedente, grafico giornaliero/orario cliccabile, piattaforme, ultime richieste, top utenti, errori da controllare, lingue, contatore 'oggi' aggiornato ogni minuto",
+          "Dettaglio a pannello per richieste e utenti: riprova download, anteprima, copia link, elimina, storico, messaggio Telegram diretto, sblocco, cancellazione dati",
+          "Filtri rapidi a un tocco (esito, origine bot/sito, social, lingua, giorno) con chip rimovibili",
+          "Pagina Sistema: stato downloader con ricontrollo, spazio e dati, svuota temporanei, ottimizza DB, changelog, sicurezza",
+          "2FA TOTP obbligatoria (Ente Auth / Google Authenticator) configurata al primo accesso con QR; rigenerazione dalla pagina Sistema"
+        ],
+        "changed": [
+          "Gestionale spostato nel modulo admin.py (Blueprint); accesso via email OTP solo facoltativo se SMTP configurato"
+        ]
+      }
+    },
+    {
+      "version": "2.1.3",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "Video TikTok compatibili con iOS",
+      "changes": {
+        "added": [
+          "downloaders.base.probe / make_compatible: analisi con ffprobe e conversione in H.264 yuv420p con pixel quadrati e faststart solo quando serve, altrimenti remux veloce"
+        ],
+        "changed": [
+          "I video TikTok passano sempre dal server e vengono inviati come file con larghezza, altezza e durata esatte",
+          "Tutti i video locali vengono inviati a Telegram con width/height/duration"
+        ],
+        "fixed": [
+          "TikTok su iOS: video deformati o con risoluzione sbagliata (HEVC, pixel non quadrati, rotazione nei metadati)"
+        ]
+      }
+    },
+    {
+      "version": "2.1.2",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "Log del bot più puliti",
+      "changes": {
+        "changed": [
+          "Log di APScheduler ridotti a WARNING: niente più righe a ogni esecuzione dei job"
+        ],
+        "fixed": [
+          "Rimosso l'avviso PTBUserWarning per_message all'avvio (comportamento invariato)"
+        ]
+      }
+    },
+    {
+      "version": "2.1.1",
+      "date": "2026-11-04",
+      "type": "patch",
+      "summary": "Gestione dipendenze con Poetry",
+      "changes": {
+        "changed": [
+          "Dipendenze gestite con Poetry: pyproject.toml + poetry.lock (formato compatibile con Poetry 1.5+), rimosso requirements.txt",
+          "poetry.toml: ambiente virtuale in .venv dentro il progetto, percorsi stabili per systemd",
+          "install.sh usa 'poetry install --no-root --only main'; README, servizi systemd e Dockerfile aggiornati",
+          "scripts/bump_version.py aggiorna anche la versione in pyproject.toml"
+        ],
+        "removed": [
+          "requirements.txt (cleanup.sh lo elimina se rimasto sul server)"
+        ]
+      }
+    },
+    {
+      "version": "2.1.0",
+      "date": "2026-11-04",
+      "type": "minor",
+      "summary": "Nuova icona, privacy e termini, cancellazione dati, script di pulizia",
+      "changes": {
+        "added": [
+          "Nuova icona con personaggio (freccia sorridente) in SVG e in tutte le declinazioni: favicon, apple-touch, PWA, maskable, avatar Telegram 640×640",
+          "Pagine /privacy e /terms (italiano e inglese) con i dati del titolare, link nel footer e nella sitemap",
+          "Comandi bot /privacy (alias /terms) e /deletedata con conferma per cancellare tutti i propri dati",
+          "Conservazione dati automatica: richieste oltre RETENTION_DAYS (default 730 giorni) e avatar oltre 180 giorni",
+          "cleanup.sh: elimina i file residui della v1, archivia i vecchi CSV già importati in backups/"
+        ],
+        "changed": [
+          "Colori del sito allineati alla nuova icona e immagine di anteprima link aggiornata",
+          "Manifest PWA con icona maskable e SVG"
+        ],
+        "fixed": [
+          "Icone di Tumblr e X invisibili sul tema scuro nella home"
+        ]
+      }
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-11-04",
+      "type": "major",
+      "summary": "Riscrittura completa: bot asincrono, multilingua, database unico ottimizzato, nuovo sito e gestionale.",
+      "changes": {
+        "added": [
+          "Comando /language (alias /lang, /lingua) con 8 lingue: italiano, inglese, spagnolo, portoghese, francese, tedesco, olandese, arabo",
+          "Lingua salvata per utente/gruppo nel database; nei gruppi la cambiano solo gli admin",
+          "Menu comandi di Telegram tradotto in ogni lingua",
+          "Comandi /help e /version",
+          "Traduzioni in file JSON (locales/*.json): per aggiungere una lingua basta un nuovo file",
+          "Sito multilingua con selettore lingua e supporto RTL per l'arabo",
+          "Anteprima link (Open Graph + Twitter Card) con immagine dedicata 1200×630",
+          "Nuove icone: favicon, apple-touch-icon, icone PWA, manifest, robots.txt e sitemap.xml",
+          "Riconoscimento della piattaforma mentre si incolla il link e loader durante il download",
+          "Pulsante 'Salva' che scarica davvero il file con il nome corretto",
+          "Proxy media firmato con streaming e supporto Range (seek nei video)",
+          "Nuovo gestionale /admin: dashboard KPI, grafico giornaliero/orario, piattaforme, lingue, top utenti, ultimi errori",
+          "Pagina Richieste con filtri lato server (utente, link, piattaforma, esito, lingua, data, chat) e test del link",
+          "Pagina Utenti con download, errori, lingua scelta, stato (attivo/bloccato), primo e ultimo uso",
+          "Export CSV completo del database in streaming",
+          "API v2 /api/v2/download (JSON leggero) e /api/version",
+          "Versionamento semantico: file VERSION, CHANGELOG.json, script scripts/bump_version.py, tag git",
+          "install.sh, .env.example, gunicorn.conf.py, servizi systemd e docker-compose con bot + web"
+        ],
+        "changed": [
+          "Bot migrato a python-telegram-bot 21+/22 asincrono con 32 update concorrenti",
+          "Il bot scrive direttamente nel database condiviso invece di fare una POST HTTP al sito per ogni link",
+          "Gestionale e statistiche leggono dal database (prima leggevano backup.csv, fermo ad aprile)",
+          "Database: WAL, busy_timeout, indici su chat_id/ts/name, colonne ts (ISO) e platform, migrazioni versionate",
+          "Nuove tabelle users (lingua, bloccato), chat_status e meta; importati automaticamente i vecchi status_chatid.csv, user_ban_bot.txt e rotation_state.json",
+          "Caption in HTML con escape: niente più errori di parsing Markdown con '_' o '*'",
+          "Sessione HTTP condivisa con connection pooling, retry e timeout su tutti i downloader",
+          "Riconoscimento piattaforma basato sull'host (es. netflix.com non viene più scambiato per x.com)",
+          "Album scaricati in parallelo; se Telegram non riesce a scaricare l'URL il file viene caricato dal server",
+          "Messaggio originale eliminato solo se l'invio è andato a buon fine",
+          "Stato servizi in cache 5 minuti con aggiornamento in background (prima 9 controlli live a ogni visita)",
+          "Risultati del sito in cache 10 minuti e pagina risultato in GET (/d?url=…) condivisibile",
+          "Notifiche programmate con JobQueue: rate limit rispettato, chi ha bloccato il bot viene escluso",
+          "Pasqua calcolata correttamente (prima non veniva mai rilevata)",
+          "Sito rifatto con Bootstrap 5.3.3, Font Awesome 6.5.2, tema chiaro/scuro automatico, CSS/JS in file statici con cache di 1 anno",
+          "Favicon da 419 KB sostituita da icone da pochi KB"
+        ],
+        "fixed": [
+          "Bluesky: file .ts condivisi tra richieste contemporanee (si sovrascrivevano); ora ffmpeg legge la playlist direttamente",
+          "TikTok: l'intero video veniva scaricato solo per leggere il redirect; ora basta una HEAD",
+          "X/Twitter: crash quando l'API non rispondeva 200/404 e post misti foto+video",
+          "YouTube Shorts: formato senza URL singolo causava errore",
+          "Pinterest e Tumblr: 2-3 richieste alla stessa pagina ridotte a una",
+          "Inline query Facebook/TikTok che andavano in errore",
+          "Gestionale: filtri e paginazione funzionavano solo sui 50 record della pagina",
+          "Stato chat sempre 'active' anche quando la chat non esisteva più"
+        ],
+        "security": [
+          "Token, password e chiavi spostati in .env (config.py resta supportato come fallback)",
+          "Rimossa la password di default del gestionale; limite ai tentativi di login",
+          "Endpoint /scrivi_csv protetto da chiave, /test_link e avatar utenti ora solo per admin",
+          "Header di sicurezza e cookie di sessione HttpOnly/SameSite"
+        ],
+        "removed": [
+          "Codice morto (vecchio Instagram/Threads commentato, resizer_module, moviepy, pandas, opencv, matplotlib)",
+          "TinyURL per ogni messaggio, chiamata getChat per ogni messaggio nei gruppi",
+          "requirements.txt da 325 righe sostituito da 10 dipendenze dirette"
+        ]
+      },
+      "upgrade_notes": [
+        "Esegui 'bash install.sh': crea .venv, installa le dipendenze, genera .env dal vecchio config.py e migra il database",
+        "Imposta ADMIN_PASSWORD in .env",
+        "Il vecchio /gestionale e /stats reindirizzano a /admin",
+        "La migrazione del database è automatica e non cancella dati; fai comunque una copia di database.db prima"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-04-20",
+      "type": "major",
+      "summary": "Versione originale (snapshot prima del refactoring).",
+      "changes": {}
+    }
+  ]
+}

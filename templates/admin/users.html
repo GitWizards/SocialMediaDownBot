@@ -1,0 +1,81 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import av %}
+{% block title %}Utenti{% endblock %}
+{% set base = {'q': q, 'sort': sort, 'kind': kind} %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Utenti</h1><p>{{ total|num }} chat{% if q %} per “{{ q }}”{% endif %}</p></div>
+  <form class="d-flex gap-2 flex-grow-1 flex-md-grow-0" method="get">
+    <input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="kind" value="{{ kind }}">
+    <div class="position-relative flex-grow-1">
+      <i class="fa-solid fa-magnifying-glass position-absolute text-mute" style="left:.9rem;top:50%;transform:translateY(-50%)"></i>
+      <input class="form-control" name="q" value="{{ q }}" placeholder="Nome o chat ID" style="padding-left:2.3rem;border-radius:999px;min-width:220px">
+    </div>
+  </form>
+</div>
+
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <div class="seg">
+    {% for v, l in [('', 'Tutti'), ('users', 'Privati'), ('groups', 'Gruppi'), ('blocked', 'Bloccati' ~ (' · ' ~ n_blocked if n_blocked else ''))] %}
+    <a class="{{ 'on' if kind == v }}" href="{{ qurl('admin.users', base, kind=v) }}">{{ l }}</a>{% endfor %}
+  </div>
+  {% if n_blocked %}
+  <button class="btn btn-glass btn-sm" id="unblockAll" title="Chi ha davvero bloccato il bot verrà segnato di nuovo al prossimo messaggio">
+    <i class="fa-solid fa-unlock me-1"></i>Sblocca tutti ({{ n_blocked|num }})</button>
+  {% endif %}
+  <div class="seg ms-md-auto">
+    {% for v, l in [('last', 'Recenti'), ('count', 'Più attivi'), ('first', 'Nuovi'), ('errors', 'Più errori')] %}
+    <a class="{{ 'on' if sort == v }}" href="{{ qurl('admin.users', base, sort=v) }}">{{ l }}</a>{% endfor %}
+  </div>
+</div>
+
+<section class="glass panel">
+  {% if rows %}
+  <table class="tbl desk">
+    <thead><tr><th>Utente</th><th>Download</th><th>Errori</th><th>Lingua</th><th>Stato</th><th>Dal</th><th>Ultimo uso</th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+    <tr data-chat="{{ u.chat_id }}" onclick="openUser('{{ u.chat_id }}')">
+      <td><div class="d-flex align-items-center gap-2">{{ av(u.name, u.avatar) }}<div>
+        <div class="fw-semibold">{{ u.name or '—' }} {% if u.is_group %}<span class="tag">gruppo</span>{% endif %}</div>
+        <div class="small text-mute mono">{{ u.chat_id }}</div></div></div></td>
+      <td class="fw-bold">{{ u.n|num }}</td>
+      <td>{% if u.errors %}<span class="text-ko fw-semibold">{{ u.errors }}</span>{% else %}<span class="text-mute">0</span>{% endif %}</td>
+      <td><span class="tag">{{ (u.chosen or u.language or '?')[:5]|upper }}</span></td>
+      <td>{% if u.blocked %}<span class="tag ko">bloccato</span>{% else %}<span class="tag ok">attivo</span>{% endif %}</td>
+      <td class="text-mute small text-nowrap">{{ u.first|ts }}</td>
+      <td class="text-mute small text-nowrap">{{ u.last|ago }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="list mob">
+    {% for u in rows %}
+    <div class="item" data-chat="{{ u.chat_id }}" onclick="openUser('{{ u.chat_id }}')">
+      {{ av(u.name, u.avatar) }}
+      <div class="main"><div class="t">{{ u.name or u.chat_id }} {% if u.is_group %}<span class="tag">gruppo</span>{% endif %}</div>
+        <div class="s">{{ u.n|num }} download · {{ u.last|ago }}</div></div>
+      {% if u.blocked %}<span class="st ko"></span>{% else %}<span class="st ok"></span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="pager">
+    <a class="btn btn-glass btn-sm {{ 'disabled' if page <= 1 }}" href="{{ qurl('admin.users', base, page=page - 1) }}"><i class="fa-solid fa-chevron-left"></i></a>
+    <span>Pagina {{ page }} di {{ pages }}</span>
+    <a class="btn btn-glass btn-sm {{ 'disabled' if page >= pages }}" href="{{ qurl('admin.users', base, page=page + 1) }}"><i class="fa-solid fa-chevron-right"></i></a>
+  </div>
+  {% else %}<div class="empty"><i class="fa-regular fa-user"></i>Nessun utente trovato</div>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$("#unblockAll") && ($("#unblockAll").onclick = async (e) => {
+  if (!confirm("Segnare come attivi tutti gli utenti bloccati?\n\nRiceveranno di nuovo news e pubblicità. Chi ha davvero bloccato il bot verrà segnato di nuovo da solo al primo invio.")) return;
+  e.currentTarget.disabled = true;
+  const r = await api("{{ url_for('admin.users_unblock_all') }}", { method: "POST" });
+  toast(`${r.unblocked} utenti sbloccati`); setTimeout(() => location.reload(), 700);
+});
+</script>
+{% endblock %}

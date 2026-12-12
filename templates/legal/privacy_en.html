@@ -1,0 +1,59 @@
+<h1 class="h2 fw-bold">Privacy policy</h1>
+<p class="muted">Last updated: {{ updated }} · pursuant to Articles 13–14 of EU Regulation 2016/679 (GDPR)</p>
+
+<h2>1. Data controller</h2>
+<p><b>{{ owner.name }}</b> — {{ owner.address }}<br>
+E-mail: <a href="mailto:{{ owner.email }}">{{ owner.email }}</a></p>
+<p>This policy covers the Telegram bot <a href="{{ bot_link }}">@SocialMediaDownBot</a> and this website (together, the “Service”).</p>
+
+<h2>2. Data we process</h2>
+<h3>Telegram bot</h3>
+<ul>
+  <li>Telegram chat ID, username or display name, group title (if you use the bot in a group);</li>
+  <li>your Telegram language code and the language chosen with <code>/language</code>;</li>
+  <li>the link you send, date and time of the request and download result;</li>
+  <li>a thumbnail of your profile picture if you have a public username (used only in the admin panel);</li>
+  <li>whether you blocked the bot, so we stop messaging you.</li>
+</ul>
+<p>The bot does <b>not</b> store your other messages or the downloaded files: videos processed on the server are deleted within 2 hours; those too large for Telegram, which you receive as a link, within {{ share_hours }} hours.</p>
+<h3>Website</h3>
+<ul>
+  <li>the link you enter, date, time, language and result of the request;</li>
+  <li>IP address, user agent and visited page in the server's technical logs;</li>
+  <li>technical cookies: <code>lang</code> (chosen language, 12 months), <code>geo</code> (only if your browser uses no supported language: the country derived from the device time zone, with no external service, to pick the right language; 12 months) and, for the admin area only, a session cookie; your theme preference is kept in the browser's <code>localStorage</code>.</li>
+</ul>
+<p>We use no profiling cookies and no third-party analytics, so no cookie banner is required.</p>
+
+<h2>3. Purposes and legal bases</h2>
+<ul>
+  <li><b>Providing the Service</b> (fetching and sending you the requested content): performance of the requested service, Art. 6(1)(b) GDPR;</li>
+  <li><b>aggregate statistics, security, abuse prevention and bug fixing</b> (including the “Report” button): legitimate interest, Art. 6(1)(f);</li>
+  <li>occasional <b>service messages</b> (holiday greetings, reminders to support the project): legitimate interest; you can object at any time with <code>/deletedata</code> or by blocking the bot.</li>
+</ul>
+
+<h2>4. Third-party services</h2>
+<p>To retrieve content, the link you send is passed to the source platform or to technical services that read its public content:
+TikTok via tikwm.com, Instagram directly (fallback threadsdown.to), Threads via threadsdown.to, X/Twitter via api.fxtwitter.com, Pinterest directly (fallback pinterestdownloader.io), YouTube via yt-dlp, Facebook, Tumblr and the public Bluesky API.
+Only the link is shared with them, never your Telegram data.</p>
+<p>The bot runs on <b>Telegram</b>'s infrastructure, which processes data under its own <a href="https://telegram.org/privacy" target="_blank" rel="noopener">privacy policy</a>.
+The website loads stylesheets and icons from <b>cdnjs (Cloudflare)</b> and fonts from <b>Google Fonts</b>, which receive your IP address to deliver the files.</p>
+<p>Donations happen on <b>PayPal</b>, under its own <a href="https://www.paypal.com/myaccount/privacy/privacyhub" target="_blank" rel="noopener">privacy policy</a>: the Service receives no payment data, only what PayPal shows the owner (name, amount and the note with your code). The bot stores how many times you downloaded in the period, unlock requests and the unlock expiry date. Your profile photo, if visible to the bot, is stored small for the admin panel.</p>
+
+<h2>5. Retention</h2>
+<ul>
+  <li>Requests (link, date, result): <b>{{ retention_months }} months</b>, then deleted automatically;</li>
+  <li>profile picture thumbnails: 180 days after last use;</li>
+  <li>temporary video files: 2 hours at most ({{ share_hours }} hours for videos sent as a link);</li>
+  <li>server technical logs: only as long as needed for security.</li>
+</ul>
+
+<h2>6. Your rights</h2>
+<p>You can request access, rectification, erasure, restriction, portability and object to processing (Arts. 15–22 GDPR) by writing to
+<a href="mailto:{{ owner.email }}">{{ owner.email }}</a>. In the bot, <code>/deletedata</code> immediately erases your data: name, ID, links you sent, language, profile photo and donations. Only anonymous statistics remain (platform, outcome and date, with a random identifier and the link replaced by a placeholder) that cannot be traced back to you.
+You also have the right to lodge a complaint with the Italian supervisory authority, the <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">Garante per la protezione dei dati personali</a>.</p>
+
+<h2>7. Children</h2>
+<p>The Service is not intended for people under 14.</p>
+
+<h2>8. Changes</h2>
+<p>Any changes will be published on this page with a new “last updated” date.</p>
